@@ -1,0 +1,98 @@
+/* TabHome: quiet instrument panel. Design direction: docs/build-plan.md §6. */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #1b1d22;
+  --bg-raised: #22252c;
+  --text: #d6d9de;
+  --muted: #8a8f99;
+  --hairline: #2e323a;
+  --accent: #d9a441; /* interactive states and the duplicate badge only */
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --gutter: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Panes */
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pane + .pane {
+  border-left: 1px solid var(--hairline);
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 40px;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.pane-header h1 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Each pane scrolls on its own; the page never does. */
+.pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px var(--gutter);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Status bar */
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 var(--gutter);
+  border-top: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  color: var(--muted);
+  font: 12px/1 var(--font-mono);
+  white-space: nowrap;
+}

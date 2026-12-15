@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "TabHome",
+  "version": "0.1.0",
+  "description": "Two-pane new tab: live tab manager + OneDrive-synced bookmarks.",
+  "permissions": ["tabs", "storage", "favicon"],
+  "chrome_url_overrides": { "newtab": "newtab/index.html" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

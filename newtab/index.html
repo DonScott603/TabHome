@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>TabHome</title>
+    <link rel="icon" href="../icons/icon16.png" sizes="16x16">
+    <link rel="icon" href="../icons/icon48.png" sizes="48x48">
+    <link rel="stylesheet" href="newtab.css">
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main class="panes">
+      <section id="tabs-pane" class="pane" aria-labelledby="tabs-heading">
+        <header class="pane-header">
+          <h1 id="tabs-heading">Tabs</h1>
+        </header>
+        <div class="pane-body">
+          <p class="empty">Open tabs will be listed here.</p>
+        </div>
+      </section>
+
+      <section id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
+        <header class="pane-header">
+          <h1 id="bookmarks-heading">Bookmarks</h1>
+        </header>
+        <div class="pane-body">
+          <p class="empty">Spaces and folders will appear here.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="status-bar">
+      <span id="status" role="status">Not linked to a file</span>
+    </footer>
+  </body>
+</html>
