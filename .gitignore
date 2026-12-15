@@ -2,3 +2,6 @@
 # The wildcards also catch OneDrive conflict copies and dated exports.
 tabhome-bookmarks*.json
 tabme_backup*.json
+
+# What the tests leave behind: screenshots and a made-up bookmarks file.
+tests/.tmp/

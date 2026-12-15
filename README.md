@@ -13,6 +13,8 @@ This repo contains the planning documents plus one finished tool:
   acceptance criteria
 - `tools/convert-tabme.mjs` — converts a TabMe backup export into the TabHome data
   file (already run once; re-run only if you take a fresh TabMe export)
+- `tests/` — checks that drive Chrome, Edge and Brave by themselves, with made-up
+  bookmarks: `node tests/run.mjs` (see `tests/README.md`)
 
 ## Seed data
 
