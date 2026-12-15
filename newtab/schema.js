@@ -12,11 +12,15 @@
  *   remove items not edited since the deletion; orphans are dropped; tombstones older
  *   than 30 days are purged; `order` is renumbered within each parent. Every list comes
  *   out in a fixed order, so the result doesn't depend on which copy came first.
+ * - `combine(a, b)`: the same without the renumbering. Storage is kept with this one: an
+ *   item that was dragged sits at a position between two others (say 1.5) until the file
+ *   has it. Renumbering sooner would change the items around it without making them
+ *   newer, and the next merge would put the file's old numbers back.
  * - `sameData(a, b)`: whether two copies differ in anything but the top-level
  *   `updatedAt`, which every merge renews.
  * - Deletes cascade: removing a space or group tombstones it and every descendant.
  * - IDs are UUIDs; timestamps are ISO-8601 UTC strings. Callers pass both in.
- * - Edits (`addItem`, `updateItem`, `removeItem`) take the whole data object and return a
+ * - Edits (`addItem`, `updateItem`, `moveItem`, `removeItem`) take the whole data object and return a
  *   new one. They throw if the item or its parent is gone, so nothing is orphaned.
  *
  * Spec: docs/build-plan.md §3.
@@ -107,7 +111,8 @@ export function addItem(data, type, fields, now) {
 }
 
 /**
- * Changes fields of an item. Changing its parent moves it to the end of the new one.
+ * Changes fields of an item. Changing its parent moves it to the end of the new one,
+ * unless `changes` gives an `order`.
  *
  * @param {object} data
  * @param {ItemType} type
@@ -121,9 +126,35 @@ export function updateItem(data, type, id, changes, now) {
   if (!item) throw new Error(`that ${label(type)} no longer exists`);
   const next = { ...item, ...changes, updatedAt: now };
   if (parentKey && next[parentKey] !== item[parentKey]) {
-    next.order = nextOrder(data, type, next[parentKey]);
+    const end = nextOrder(data, type, next[parentKey]);
+    next.order = changes.order ?? end;
   }
   return { ...data, [list]: data[list].map((x) => (x === item ? next : x)) };
+}
+
+/**
+ * Moves an item next to another of its type, or to the end of a parent. Only the moved
+ * item changes, so a move can't undo what another browser did to its neighbours.
+ *
+ * @param {object} data
+ * @param {ItemType} type
+ * @param {string} id
+ * @param {{ besideId: string, after: boolean } | { parentId: string }} place
+ * @param {string} now
+ */
+export function moveItem(data, type, id, place, now) {
+  const { list, parentKey } = LEVELS[type];
+  const beside = data[list].find((x) => x.id === place.besideId);
+  if (place.besideId && !beside) throw new Error(`that ${label(type)} no longer exists`);
+  const parentId = beside ? beside[parentKey] : place.parentId;
+
+  const siblings = listItems(data, type, parentId);
+  const others = siblings.filter((x) => x.id !== id);
+  const index = beside ? others.indexOf(beside) + (place.after ? 1 : 0) : others.length;
+  if (place.besideId === id || siblings[index]?.id === id) return data; // already there
+
+  const order = orderBetween(others[index - 1], others[index]);
+  return updateItem(data, type, id, parentKey ? { order, [parentKey]: parentId } : { order }, now);
 }
 
 /**
@@ -148,14 +179,32 @@ export function removeItem(data, type, id, now) {
 }
 
 /**
- * Reconciles two copies of the data. For each id the newer copy wins; a deletion beats
- * any edit that isn't newer than it.
+ * Reconciles two copies of the data, ready for the file: `combine`, then close the gaps
+ * in `order`.
  *
  * @param {object} a wins ties
  * @param {object} b
  * @param {string} now
  */
 export function merge(a, b, now) {
+  const data = combine(a, b, now);
+  return {
+    ...data,
+    spaces: closeGaps(data.spaces),
+    groups: closeGaps(data.groups, "spaceId"),
+    bookmarks: closeGaps(data.bookmarks, "groupId"),
+  };
+}
+
+/**
+ * Reconciles two copies of the data, leaving every `order` as it was. For each id the
+ * newer copy wins; a deletion beats any edit that isn't newer than it.
+ *
+ * @param {object} a wins ties
+ * @param {object} b
+ * @param {string} now
+ */
+export function combine(a, b, now) {
   const tombstones = unionById(a.tombstones, b.tombstones, "deletedAt").sort(compareIds);
   const deletedAt = new Map(tombstones.map((t) => [t.id, time(t.deletedAt)]));
   const mergeList = (list) =>
@@ -165,7 +214,9 @@ export function merge(a, b, now) {
 
   // Walking down from the parents drops orphans, and gives the lists one fixed order no
   // matter which copy came first.
-  const spaces = renumber(mergeList("spaces"));
+  const childrenOf = (parents, items, parentKey) =>
+    parents.flatMap((p) => items.filter((item) => item[parentKey] === p.id).sort(byOrder));
+  const spaces = mergeList("spaces").sort(byOrder);
   const groups = childrenOf(spaces, mergeList("groups"), "spaceId");
   const bookmarks = childrenOf(groups, mergeList("bookmarks"), "groupId");
 
@@ -210,6 +261,14 @@ function nextOrder(data, type, parentId) {
   return Math.max(-1, ...listItems(data, type, parentId).map((x) => x.order)) + 1;
 }
 
+/** A position between two siblings, either of which may be missing. */
+function orderBetween(previous, next) {
+  if (!previous && !next) return 0;
+  if (!previous) return next.order - 1;
+  if (!next) return previous.order + 1;
+  return (previous.order + next.order) / 2;
+}
+
 function withDescendants(data, type, id) {
   const { child } = LEVELS[type];
   const inside = child ? listItems(data, child, id) : [];
@@ -226,13 +285,12 @@ function unionById(a, b, stamp) {
   return [...byId.values()];
 }
 
-function childrenOf(parents, items, parentKey) {
-  return parents.flatMap((p) => renumber(items.filter((item) => item[parentKey] === p.id)));
-}
-
-/** Sorts siblings into display order and closes gaps in `order`. */
-function renumber(siblings) {
-  return [...siblings]
-    .sort(byOrder)
-    .map((item, order) => (item.order === order ? item : { ...item, order }));
+/** Numbers items already in display order 0, 1, 2… within each parent. */
+function closeGaps(items, parentKey) {
+  const counts = new Map();
+  return items.map((item) => {
+    const order = counts.get(item[parentKey]) ?? 0;
+    counts.set(item[parentKey], order + 1);
+    return item.order === order ? item : { ...item, order };
+  });
 }

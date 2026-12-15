@@ -9,20 +9,27 @@
  * - Every edit is a storage mutation built with schema.js. A delete writes tombstones
  *   for the item and all of its descendants in that same mutation.
  * - `activeSpaceId` is per-browser UI state and never reaches the file.
+ * - With a filter set, shows only the bookmarks that match, in the active space or in all
+ *   of them, and shows them even where the folder is collapsed.
+ * - Dragging is worked out by reorder.js; the resulting move is a mutation like any other.
  * - UI text says "folder"; the data model calls the same thing a "group".
  *
  * Spec: docs/build-plan.md §6 (Right pane).
  */
 
-import { addItem, emptyData, listItems, removeItem, updateItem } from "./schema.js";
-import { loadData, mutate } from "./sync.js";
+import { addImported, readBrowserBookmarks, selectNew } from "./browser-import.js";
+import { initReorder } from "./reorder.js";
+import { addItem, emptyData, listItems, moveItem, removeItem, updateItem } from "./schema.js";
+import { linkExistingFile, loadData, mutate, syncStatus } from "./sync.js";
 import {
+  browserName,
   button,
   cachedFavicon,
   dropStale,
   element,
   faviconLetter,
   getOrCreate,
+  matches,
   plural,
   setChildren,
   setText,
@@ -37,17 +44,27 @@ const FOLDER_COLORS = [
  * Starts the pane and renders it once.
  *
  * @param {HTMLElement} root the `#bookmarks-pane` element
- * @param {{ attempt: Function }} status reporting helper from main.js
- * @returns {{ render: () => Promise<void> }} call `render` whenever storage changes
+ * @param {{ attempt: Function, notify: Function, searchAllSpaces: (on: boolean) => void }} page
+ *   helpers from main.js
+ * @returns {{ render: () => Promise<void>, setFilter: (filter: object) => Promise<void> }}
+ *   call `render` whenever storage changes
  */
-export function initBookmarksPane(root, { attempt }) {
+export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
   const spaceBar = root.querySelector(".space-bar");
   const newSpaceButton = root.querySelector("#new-space");
   const newFolderButton = root.querySelector("#new-folder");
   const body = root.querySelector(".pane-body");
   const grid = element("div", "folder-grid");
-  const noSpaces = emptyState("No spaces yet. A space holds folders of bookmarks.", "New space", openSpaceForm);
-  const noFolders = emptyState("No folders in this space yet.", "New folder", openFolderForm);
+  const noFile = emptyState("No bookmarks here yet. Link the file your other browsers use, or start fresh with a new space.", {
+    "Link file": () => attempt("Couldn't link that file", linkExistingFile),
+    "New space": openSpaceForm,
+  });
+  const noSpaces = emptyState("No spaces yet. A space holds folders of bookmarks.", { "New space": openSpaceForm });
+  const noFolders = emptyState("No folders in this space yet.", { "New folder": openFolderForm });
+  const noMatchesHere = emptyState("No bookmarks in this space match.", {
+    "Search all spaces": () => searchAllSpaces(true),
+  });
+  const noMatches = emptyState("No bookmarks match.", {});
 
   const spaceViews = new Map();
   const folderViews = new Map();
@@ -56,6 +73,7 @@ export function initBookmarksPane(root, { attempt }) {
   let data = emptyData(); // as last rendered
   let activeSpace; // likewise; undefined when there are no spaces
   let collapsed = new Set();
+  let filter = { words: [], allSpaces: false };
 
   const render = () => attempt("Couldn't show bookmarks", async () => {
     const stored = await chrome.storage.local.get(["activeSpaceId", "collapsedGroupIds"]);
@@ -65,7 +83,17 @@ export function initBookmarksPane(root, { attempt }) {
     const spaces = listItems(data, "space");
     const previousSpace = activeSpace;
     activeSpace = spaces.find((space) => space.id === stored.activeSpaceId) ?? spaces[0];
-    const folders = activeSpace ? listItems(data, "group", activeSpace.id) : [];
+    const filtering = filter.words.length > 0;
+    const everywhere = filtering && filter.allSpaces;
+    const shownSpaces = everywhere ? spaces : activeSpace ? [activeSpace] : [];
+    const folders = shownSpaces.flatMap((space) =>
+      listItems(data, "group", space.id).map((folder) => ({
+        folder,
+        spaceName: everywhere ? space.name : "",
+        bookmarks: listItems(data, "bookmark", folder.id).filter((b) => matches(filter.words, b, folder.name)),
+      })),
+    );
+    const shown = filtering ? folders.filter(({ bookmarks }) => bookmarks.length) : folders;
 
     dropStale(spaceViews, spaces);
     setChildren(spaceBar, spaces.map((space) => {
@@ -74,16 +102,19 @@ export function initBookmarksPane(root, { attempt }) {
       return view.el;
     }));
 
-    const shown = folders.flatMap((folder) => listItems(data, "bookmark", folder.id));
-    dropStale(folderViews, folders);
-    dropStale(bookmarkViews, shown);
-    setChildren(grid, folders.map((folder) => {
+    dropStale(folderViews, data.groups);
+    dropStale(bookmarkViews, data.bookmarks);
+    setChildren(grid, shown.map(({ folder, spaceName, bookmarks }) => {
       const view = getOrCreate(folderViews, folder.id, createFolderView);
-      view.update(folder, shown.filter((bookmark) => bookmark.groupId === folder.id));
+      view.update(folder, bookmarks, { filtering, spaceName });
       return view.el;
     }));
 
-    setChildren(body, [!activeSpace ? noSpaces : folders.length ? grid : noFolders]);
+    let content = grid;
+    if (!activeSpace) content = (await syncStatus()).state === "unlinked" ? noFile : noSpaces;
+    else if (!folders.length) content = noFolders;
+    else if (!shown.length) content = everywhere ? noMatches : noMatchesHere;
+    setChildren(body, [content]);
     newFolderButton.hidden = !activeSpace;
     if (activeSpace?.id !== previousSpace?.id) {
       body.scrollTop = 0;
@@ -97,18 +128,22 @@ export function initBookmarksPane(root, { attempt }) {
 
   function createSpaceView(id) {
     const el = element("div", "space-tab");
+    el.dataset.id = id;
     const name = button("space-name");
+    name.draggable = true;
     const menu = button("icon-button space-menu", "⋯", "Space options");
     el.append(name, menu);
     let space;
 
     name.addEventListener("click", () => {
+      searchAllSpaces(false);
       attempt("Couldn't switch spaces", () => chrome.storage.local.set({ activeSpaceId: id }));
     });
     menu.addEventListener("click", () => {
       openPopover(menu, () => [
         renameItem(name, space.name, (value) =>
           change("Couldn't rename that space", (d, now) => updateItem(d, "space", id, { name: value }, now))),
+        importItem(space),
         deleteItem("space", id),
       ]);
     });
@@ -136,6 +171,7 @@ export function initBookmarksPane(root, { attempt }) {
 
   function createFolderView(id) {
     const el = element("section", "folder");
+    el.dataset.id = id;
     const header = element("header", "folder-header");
     const heading = element("h2");
     const toggle = button("folder-toggle");
@@ -143,10 +179,11 @@ export function initBookmarksPane(root, { attempt }) {
     chevron.ariaHidden = "true";
     const name = element("span", "folder-name");
     const count = element("span", "folder-count");
+    const spaceLabel = element("span", "folder-space");
     const menu = button("icon-button folder-menu", "⋯", "Folder options");
     const list = element("ul", "bookmark-list");
     const hint = element("p", "empty folder-hint", "Save a tab here with its + button.");
-    toggle.append(chevron, name, count);
+    toggle.append(chevron, name, count, spaceLabel);
     heading.append(toggle);
     header.append(heading, menu);
     el.append(header, list, hint);
@@ -175,9 +212,12 @@ export function initBookmarksPane(root, { attempt }) {
 
     return {
       el,
-      update(next, bookmarks) {
+      update(next, bookmarks, { filtering, spaceName }) {
         folder = next;
-        const open = !collapsed.has(id);
+        const open = filtering || !collapsed.has(id);
+        toggle.disabled = filtering; // matches are always shown, and not every folder is there to reorder
+        toggle.draggable = !filtering;
+        setText(spaceLabel, spaceName);
         el.style.setProperty("--folder-color", folder.color ?? "");
         setText(chevron, open ? "▾" : "▸");
         setText(name, folder.name);
@@ -208,6 +248,7 @@ export function initBookmarksPane(root, { attempt }) {
 
   function createBookmarkView(id) {
     const el = element("li", "bookmark-row");
+    el.dataset.id = id;
     const link = element("a", "bookmark-link");
     link.target = "_blank";
     link.rel = "noopener";
@@ -281,6 +322,30 @@ export function initBookmarksPane(root, { attempt }) {
     return item;
   }
 
+  /** The first click counts what there is to import; the second one imports it. */
+  function importItem(space) {
+    const item = button("menu-item", `Import ${browserName()} bookmarks`);
+    let found;
+    item.addEventListener("click", () => attempt("Couldn't import bookmarks", async () => {
+      if (!found) {
+        found = await readBrowserBookmarks();
+        const count = selectNew(data, found).length;
+        item.classList.add("confirm");
+        setText(item, count ? `Import ${plural(count, "bookmark")} here?` : "Nothing new to import");
+        item.disabled = !count;
+        return;
+      }
+      popover.hidePopover();
+      const folderName = `Imported — ${browserName()}`;
+      const count = selectNew(data, found).length;
+      await mutate((d, now) => addImported(d, found, space.id, folderName, now));
+      const skipped = found.length - count;
+      notify(`Imported ${plural(count, "bookmark")} to ${space.name} / ${folderName}${
+        skipped ? ` (left out ${skipped} already saved or not a page)` : ""}`);
+    }));
+    return item;
+  }
+
   /** Deletes on the first click if nothing is inside; otherwise asks for a second one. */
   function deleteItem(type, id) {
     const item = button("menu-item", "Delete");
@@ -308,8 +373,17 @@ export function initBookmarksPane(root, { attempt }) {
   newSpaceButton.addEventListener("click", () => openSpaceForm(newSpaceButton));
   newFolderButton.addEventListener("click", () => openFolderForm(newFolderButton));
 
+  initReorder(root, (type, id, place) =>
+    change("Couldn't move that", (d, now) => moveItem(d, type, id, place, now)));
+
   render();
-  return { render };
+  return {
+    render,
+    setFilter(next) {
+      filter = next;
+      return render();
+    },
+  };
 }
 
 /* Popover: one shared element, anchored to whichever button opened it */
@@ -454,10 +528,14 @@ function editInline(label, value, save) {
   input.addEventListener("blur", () => finish(true));
 }
 
-function emptyState(message, actionLabel, onAction) {
+/** A message with buttons under it. `actions` maps each label to what it does. */
+function emptyState(message, actions) {
   const el = element("div", "empty-state");
-  const action = button("text-button", actionLabel);
-  action.addEventListener("click", () => onAction(action));
-  el.append(element("p", "empty", message), action);
+  el.append(element("p", "empty", message));
+  for (const [label, onAction] of Object.entries(actions)) {
+    const action = button("text-button", label);
+    action.addEventListener("click", () => onAction(action));
+    el.append(action);
+  }
   return el;
 }

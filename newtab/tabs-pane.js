@@ -14,6 +14,8 @@
  *   tabs whose full URLs match, `#` part included: sites like Gmail keep the view there,
  *   so tabs that differ in it may hold different work. Opened and saved URLs are always
  *   the originals.
+ * - With a filter set, lists only the tabs that match. Badges and "Close duplicates" still
+ *   look at all of them.
  * - Saving a tab is a storage mutation. This module never touches the file.
  *
  * Spec: docs/build-plan.md §6 (Left pane).
@@ -31,6 +33,7 @@ import {
   faviconLetter,
   faviconUrl,
   getOrCreate,
+  matches,
   plural,
   setChildren,
   setText,
@@ -43,6 +46,7 @@ const RENDER_DELAY_MS = 100;
  *
  * @param {HTMLElement} root the `#tabs-pane` element
  * @param {{ attempt: Function, notify: Function }} status reporting helpers from main.js
+ * @returns {{ setFilter: (filter: { words: string[] }) => Promise<void> }}
  */
 export function initTabsPane(root, { attempt, notify }) {
   const body = root.querySelector(".pane-body");
@@ -50,6 +54,8 @@ export function initTabsPane(root, { attempt, notify }) {
 
   const windowViews = new Map(); // window id -> view
   const tabViews = new Map(); // tab id -> view
+  const noMatches = element("p", "empty", "No tabs match.");
+  let words = []; // what the filter asks for; empty means show everything
 
   async function render() {
     const windows = await chrome.windows.getAll({ populate: true, windowTypes: ["normal"] });
@@ -64,10 +70,13 @@ export function initTabsPane(root, { attempt, notify }) {
       for (const tab of set) copies.set(tab.id, set.length);
     }
 
-    const sections = windows.map((w, i) => {
+    const sections = windows.flatMap((w, i) => {
+      const shown = w.tabs.filter((tab) => matches(words, { title: tab.title ?? "", url: tabUrl(tab) }));
+      if (!shown.length) return [];
       const view = getOrCreate(windowViews, w.id, createWindowView);
-      setText(view.heading, `Window ${i + 1} · ${plural(w.tabs.length, "tab")}`);
-      const rows = w.tabs.map((tab) => {
+      const count = plural(w.tabs.length, "tab");
+      setText(view.heading, `Window ${i + 1} · ${words.length ? `${shown.length} of ${count}` : count}`);
+      const rows = shown.map((tab) => {
         const tabView = getOrCreate(tabViews, tab.id, createTabView);
         updateTabView(tabView, tab, copies.get(tab.id) ?? 1);
         return tabView.el;
@@ -75,7 +84,7 @@ export function initTabsPane(root, { attempt, notify }) {
       setChildren(view.list, rows);
       return view.el;
     });
-    setChildren(body, sections);
+    setChildren(body, sections.length ? sections : [noMatches]);
     closeDuplicatesButton.hidden = findDuplicates(tabs, fullUrl).length === 0;
   }
 
@@ -127,6 +136,12 @@ export function initTabsPane(root, { attempt, notify }) {
   }
 
   refresh();
+  return {
+    setFilter(filter) {
+      words = filter.words;
+      return refresh();
+    },
+  };
 }
 
 /* Tab actions */

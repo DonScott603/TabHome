@@ -7,6 +7,8 @@
  *   re-renders from storage, and registers the sync triggers (page load, returning to
  *   the page). Debounce timings and serialization belong to sync.js, which also pushes
  *   after each local mutation.
+ * - Owns the filter box and tells both panes what to show. Keys are handled in
+ *   keyboard.js.
  * - Renders the status bar: linked filename, last sync time, browser name, and any
  *   reconnect / link / flag message. Nothing else on the page reports sync state.
  * - Boot never calls `requestPermission`; that needs a user gesture, so it happens only
@@ -17,9 +19,10 @@
  */
 
 import { initBookmarksPane } from "./bookmarks-pane.js";
+import { initKeyboard } from "./keyboard.js";
 import { linkExistingFile, linkNewFile, pull, pullSoon, reconnectFile, syncStatus } from "./sync.js";
 import { initTabsPane } from "./tabs-pane.js";
-import { setText } from "./util.js";
+import { browserName, setText, toWords } from "./util.js";
 
 const MESSAGE_VISIBLE_MS = 8000;
 
@@ -86,25 +89,52 @@ function clockTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
-function browserName() {
-  if (navigator.brave) return "Brave";
-  return navigator.userAgent.includes("Edg/") ? "Edge" : "Chrome";
-}
-
 reconnectButton.addEventListener("click", () => attempt("Couldn't reconnect the file", reconnectFile));
 linkButton.addEventListener("click", () => attempt("Couldn't link that file", linkExistingFile));
 newFileButton.addEventListener("click", () => attempt("Couldn't create the file", linkNewFile));
 
 /* Panes */
 
-initTabsPane(document.querySelector("#tabs-pane"), { attempt, notify });
-const bookmarksPane = initBookmarksPane(document.querySelector("#bookmarks-pane"), { attempt });
+const tabsPane = initTabsPane(document.querySelector("#tabs-pane"), { attempt, notify });
+const bookmarksPane = initBookmarksPane(document.querySelector("#bookmarks-pane"), {
+  attempt,
+  notify,
+  searchAllSpaces,
+});
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   const changed = (...keys) => keys.some((key) => key in changes);
-  if (changed("data", "activeSpaceId", "collapsedGroupIds")) bookmarksPane.render();
+  if (changed("data", "activeSpaceId", "collapsedGroupIds", "fileLinked")) bookmarksPane.render();
   if (changed("fileLinked", "lastSyncAt", "lastError")) renderStatus();
+});
+
+/* Filter */
+
+const filterBox = document.querySelector("#filter");
+const allSpacesBox = document.querySelector("#all-spaces");
+let filterShown = Promise.resolve();
+
+function applyFilter() {
+  const filter = { words: toWords(filterBox.value), allSpaces: allSpacesBox.checked };
+  filterShown = Promise.all([tabsPane.setFilter(filter), bookmarksPane.setFilter(filter)]);
+}
+
+function searchAllSpaces(on) {
+  if (allSpacesBox.checked === on) return;
+  allSpacesBox.checked = on;
+  applyFilter();
+  if (on) filterBox.focus();
+}
+
+filterBox.addEventListener("input", applyFilter);
+allSpacesBox.addEventListener("change", applyFilter);
+initKeyboard(filterBox, {
+  clearFilter() {
+    filterBox.value = "";
+    applyFilter();
+  },
+  filterShown: () => filterShown,
 });
 
 /* Sync triggers */

@@ -106,6 +106,22 @@ async function readFavicon(pageUrl) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+/** The words typed into the filter box. */
+export function toWords(query) {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** Whether every word appears somewhere in a page's title or address, or in `extra`. */
+export function matches(words, { title, url }, extra = "") {
+  const text = `${title} ${url.replace(/^https?:\/\/(www\.)?/i, "")} ${extra}`.toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+export function browserName() {
+  if (navigator.brave) return "Brave";
+  return navigator.userAgent.includes("Edg/") ? "Edge" : "Chrome";
+}
+
 /** "1 tab", "14 tabs". */
 export function plural(count, noun) {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;

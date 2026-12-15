@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="dark light">
     <title>TabHome</title>
     <link rel="icon" href="../icons/icon16.png" sizes="16x16">
     <link rel="icon" href="../icons/icon48.png" sizes="48x48">
@@ -11,6 +11,12 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <search class="filter-bar">
+      <label for="filter" title="Press / to filter">/</label>
+      <input id="filter" type="search" placeholder="Filter tabs and bookmarks" aria-label="Filter tabs and bookmarks" autocomplete="off" spellcheck="false">
+      <label class="all-spaces"><input id="all-spaces" type="checkbox"> All spaces</label>
+    </search>
+
     <main class="panes">
       <section id="tabs-pane" class="pane" aria-labelledby="tabs-heading">
         <header class="pane-header">

@@ -35,6 +35,9 @@ tabhome/
     ├── main.js             # boot: wire panes, storage listener, sync triggers
     ├── tabs-pane.js        # left pane: chrome.tabs UI + events
     ├── bookmarks-pane.js   # right pane: space tabs + folders + bookmarks UI
+    ├── reorder.js          # drag and drop inside the bookmarks pane
+    ├── keyboard.js         # filter box keys, arrows, Enter, x
+    ├── browser-import.js   # one-time import of the browser's own bookmarks
     ├── schema.js           # data model, normalization, merge (pure functions)
     ├── sync.js             # orchestration: load/focus/mutation → read-merge-write
     ├── file-store.js       # File System Access: pick, persist handle, read, write
@@ -56,7 +59,7 @@ testable by inspection and reusable by `tools/` scripts.
   "name": "TabHome",
   "version": "0.1.0",
   "description": "Two-pane new tab: live tab manager + OneDrive-synced bookmarks.",
-  "permissions": ["tabs", "storage", "favicon"],
+  "permissions": ["tabs", "storage", "favicon", "bookmarks"],
   "chrome_url_overrides": { "newtab": "newtab/index.html" },
   "icons": {
     "16": "icons/icon16.png",
@@ -148,6 +151,16 @@ Pure, symmetric, deterministic, applied uniformly to `spaces`, `groups`, and
 
 Every delete in the UI must create the corresponding tombstones in the same mutation.
 
+### Reordering
+
+A drag changes only the dragged item: it gets an `order` halfway between its new
+neighbours (say 1.5) and a new `updatedAt`. Renumbering the neighbours too would either
+be undone by the merge (their `updatedAt` is unchanged, so the file's copy wins the tie)
+or, if they were restamped, override edits and deletions made in another browser.
+
+Step 5's renumbering therefore happens only on the way into the file. Storage is kept
+with `schema.combine`, which is `merge` without it, until the file holds the move.
+
 ## 4. Sync orchestration (`sync.js`)
 
 The file on disk is only touched through two operations:
@@ -158,7 +171,8 @@ The file on disk is only touched through two operations:
 - **`push()`** — read file *again* → `merge(fileData, storageData)` → write merged JSON
   to the file (single `createWritable()` → `write` → `close`) → update
   `lastWriteAt`. The re-read immediately before writing is the whole defense against
-  one browser clobbering another; never skip it.
+  one browser clobbering another; never skip it. Storage then takes over what was
+  written, so that positions in storage and in the file mean the same thing.
 
 Triggers: `pull()` on page load and on `window` `focus` (debounced ~2 s so alt-tabbing
 between browsers picks up the other browser's saves; also on `visibilitychange` and

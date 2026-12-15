@@ -8,8 +8,9 @@
  * - The file is touched through two operations only:
  *   - `pull()`: read file, merge with storage, write storage; if the merge differs from
  *     what the file held, follow with the steps of `push()`.
- *   - `push()`: read the file again, merge with storage, write the file. The re-read
- *     right before writing is what stops one browser clobbering another. Never skip it.
+ *   - `push()`: read the file again, merge with storage, write the file, then bring
+ *     storage in line with it. The re-read right before writing is what stops one browser
+ *     clobbering another. Never skip it.
  *   Neither writes when there is nothing to change.
  * - Triggers: pull on page load and on returning to the page (debounced about 2 s); push
  *   after a local mutation (debounced about 1.5 s).
@@ -25,7 +26,7 @@
  */
 
 import * as fileStore from "./file-store.js";
-import { emptyData, merge, sameData } from "./schema.js";
+import { combine, emptyData, merge, sameData } from "./schema.js";
 import { debounce } from "./util.js";
 
 const DATA_LOCK = "tabhome-data";
@@ -64,8 +65,8 @@ export async function mutate(change) {
 export function pull() {
   return withLinkedFile(async (file) => {
     const inFile = await fileStore.readFile(file);
-    const merged = await mergeIntoStorage(inFile);
-    if (!sameData(merged, inFile)) await updateFile(file);
+    const stored = await takeIntoStorage(inFile);
+    if (!sameData(merge(inFile, stored, timestamp()), inFile)) await updateFile(file);
   });
 }
 
@@ -76,21 +77,24 @@ export function push() {
 export const pullSoon = debounce(pull, PULL_DELAY_MS);
 const pushSoon = debounce(push, PUSH_DELAY_MS);
 
-function mergeIntoStorage(inFile) {
+/** Storage becomes what the file holds, plus whatever is newer here. */
+function takeIntoStorage(inFile) {
   return navigator.locks.request(DATA_LOCK, async () => {
     const stored = await loadData();
-    const merged = merge(inFile, stored, timestamp());
-    if (!sameData(merged, stored)) await chrome.storage.local.set({ data: merged });
-    return merged;
+    const combined = combine(inFile, stored, timestamp());
+    if (!sameData(combined, stored)) await chrome.storage.local.set({ data: combined });
+    return combined;
   });
 }
 
 async function updateFile(file) {
   const inFile = await fileStore.readFile(file);
   const merged = merge(inFile, await loadData(), timestamp());
-  if (sameData(merged, inFile)) return;
-  await fileStore.writeFile(file, merged);
-  await chrome.storage.local.set({ lastWriteAt: timestamp() });
+  if (!sameData(merged, inFile)) {
+    await fileStore.writeFile(file, merged);
+    await chrome.storage.local.set({ lastWriteAt: timestamp() });
+  }
+  await takeIntoStorage(merged);
 }
 
 /** Runs one operation on the linked file, if there is one, and records how it went. */
