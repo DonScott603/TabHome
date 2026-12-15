@@ -542,6 +542,16 @@ body {
 
 #status {
   overflow: hidden;
+  margin-right: 8px;
   line-height: 1.4;
   text-overflow: ellipsis;
+}
+
+.status-bar .text-button {
+  margin-left: 0;
+  color: var(--accent);
+}
+
+.status-bar .text-button:hover {
+  text-decoration: underline;
 }

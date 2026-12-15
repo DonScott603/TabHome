@@ -161,7 +161,9 @@ The file on disk is only touched through two operations:
   one browser clobbering another; never skip it.
 
 Triggers: `pull()` on page load and on `window` `focus` (debounced ~2 s so alt-tabbing
-between browsers picks up the other browser's saves); `push()` debounced ~1.5 s after
+between browsers picks up the other browser's saves; also on `visibilitychange` and
+`chrome.windows.onFocusChanged`, because `focus` doesn't fire when the cursor is in the
+address bar, where a new tab puts it); `push()` debounced ~1.5 s after
 any local mutation. Serialize operations with a simple promise chain / mutex so a
 focus-pull and a mutation-push cannot interleave. All failures land in `lastError`
 and render in the status bar; the UI keeps working from storage regardless — the file
@@ -185,9 +187,11 @@ If no file is linked, everything works storage-only and the status bar shows
 - Feature-detect `window.showOpenFilePicker`. When absent (Brave with the flag unset),
   the status bar explains: "File access is disabled in this browser — enable
   brave://flags/#file-system-access-api and restart."
-- Reads/writes of the JSON file wrap in try/catch; a corrupt or empty file parses to
-  the empty schema rather than crashing (but keep the raw text in `lastError` for
-  inspection).
+- Reads/writes of the JSON file wrap in try/catch. An empty file parses to the empty
+  schema. A corrupt file, or one that isn't TabHome data, is reported and left exactly
+  as it is: nothing is merged from it or written to it, and its raw text goes in
+  `lastError` for inspection. The status bar then offers to link another file or create
+  a new one.
 
 ## 6. UI
 

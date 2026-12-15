@@ -31,6 +31,21 @@ export function coalesce(fn, ms) {
 }
 
 /**
+ * Wraps `fn` so a burst of calls runs it once, `ms` after the last call.
+ *
+ * @param {() => void} fn
+ * @param {number} ms
+ * @returns {() => void}
+ */
+export function debounce(fn, ms) {
+  let timer;
+  return () => {
+    clearTimeout(timer);
+    timer = setTimeout(fn, ms);
+  };
+}
+
+/**
  * URL of the browser's locally cached icon for a page. The endpoint never fails: for a
  * page with no known icon it returns a generic globe.
  *

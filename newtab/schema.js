@@ -10,7 +10,10 @@
  *   never stored or opened.
  * - `merge(a, b)`: union by id, newer `updatedAt` wins (tie keeps `a`); tombstones
  *   remove items not edited since the deletion; orphans are dropped; tombstones older
- *   than 30 days are purged; `order` is renumbered within each parent.
+ *   than 30 days are purged; `order` is renumbered within each parent. Every list comes
+ *   out in a fixed order, so the result doesn't depend on which copy came first.
+ * - `sameData(a, b)`: whether two copies differ in anything but the top-level
+ *   `updatedAt`, which every merge renews.
  * - Deletes cascade: removing a space or group tombstones it and every descendant.
  * - IDs are UUIDs; timestamps are ISO-8601 UTC strings. Callers pass both in.
  * - Edits (`addItem`, `updateItem`, `removeItem`) take the whole data object and return a
@@ -46,6 +49,8 @@ const LEVELS = {
   bookmark: { list: "bookmarks", parent: "group", parentKey: "groupId" },
 };
 
+const LISTS = Object.values(LEVELS).map((level) => level.list);
+
 const TOMBSTONE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** @typedef {"space" | "group" | "bookmark"} ItemType */
@@ -59,6 +64,19 @@ export function emptyData() {
     bookmarks: [],
     tombstones: [],
   };
+}
+
+/** Whether a value parsed from a file has the version 1 shape. Items aren't checked. */
+export function isData(value) {
+  return value?.version === 1 && [...LISTS, "tombstones"].every((list) => Array.isArray(value[list]));
+}
+
+/**
+ * Whether two copies hold the same things. The top-level `updatedAt` doesn't count, and
+ * neither does the order of fields within an item: `chrome.storage` doesn't keep it.
+ */
+export function sameData(a, b) {
+  return fingerprint(a) === fingerprint(b);
 }
 
 /**
@@ -138,7 +156,7 @@ export function removeItem(data, type, id, now) {
  * @param {string} now
  */
 export function merge(a, b, now) {
-  const tombstones = unionById(a.tombstones, b.tombstones, "deletedAt");
+  const tombstones = unionById(a.tombstones, b.tombstones, "deletedAt").sort(compareIds);
   const deletedAt = new Map(tombstones.map((t) => [t.id, time(t.deletedAt)]));
   const mergeList = (list) =>
     unionById(a[list], b[list], "updatedAt").filter(
@@ -169,7 +187,19 @@ const label = (type) => (type === "group" ? "folder" : type);
 
 /** Two browsers can both append at the same `order`, so ties need a stable answer. */
 function byOrder(a, b) {
-  return a.order - b.order || time(a.createdAt) - time(b.createdAt) || (a.id < b.id ? -1 : 1);
+  return a.order - b.order || time(a.createdAt) - time(b.createdAt) || compareIds(a, b);
+}
+
+function compareIds(a, b) {
+  return a.id < b.id ? -1 : 1;
+}
+
+function fingerprint(data) {
+  return JSON.stringify({ ...data, updatedAt: null }, (_key, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]]))
+      : value,
+  );
 }
 
 function nextOrder(data, type, parentId) {
