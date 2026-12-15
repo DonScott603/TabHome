@@ -199,7 +199,9 @@ title, hostname in a muted mono face. Row click activates the tab (`chrome.tabs.
 + `chrome.windows.update({focused:true})`); hover reveals close (×) and save (＋, sends
 the tab to a folder via a small popover: space → folder). Rows whose normalized URL
 appears more than once get a `×2` badge; a header control "Close duplicates" keeps the
-oldest of each set. The pane re-renders from `chrome.tabs` events (`onCreated`,
+oldest of each set, where a set is tabs whose *full* URLs match exactly, `#` part
+included (Gmail and similar sites keep the open view there, so a badge alone is not
+grounds for closing a tab). The pane re-renders from `chrome.tabs` events (`onCreated`,
 `onRemoved`, `onUpdated`, `onMoved`, `onActivated`) with a ~100 ms debounce.
 
 **Right — Bookmarks (the TabMe-style part).**
@@ -286,6 +288,13 @@ against at least: disjoint sets, same-id conflict (newer wins), delete-vs-later-
 `file-store.js`, `idb.js`, `sync.js` per §4–5, status bar goes live. Before linking,
 place the converted seed file in the OneDrive folder (e.g.
 `OneDrive\Apps\TabHome\tabhome-bookmarks.json`).
+
+Carried over from Phase 2:
+- `schema.merge` sorts `tombstones` by id, so the result does not depend on which copy
+  came first.
+- The "did the merge change anything?" check in `pull()` ignores the top-level
+  `updatedAt`, which every merge sets to now; otherwise each pull would trigger a push.
+- Remove the `tabhomeDev.loadSeed` helper from `main.js` once the real file is linked.
 
 Accept when: linking the seed file in Chrome shows all 288 bookmarks; open Edge and
 link the same file → identical library; add a bookmark in Edge, alt-tab to an open

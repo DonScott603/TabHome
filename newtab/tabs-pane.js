@@ -10,8 +10,10 @@
  *   the page the button was clicked on always survives).
  * - Actions run through `attempt` from main.js, which reports failures in the status bar.
  * - Re-renders on `chrome.tabs` events, coalesced to one render per 100 ms or so.
- * - Duplicate detection compares `schema.normalizeUrl` output; opened and saved URLs
- *   are always the originals.
+ * - Duplicate badges compare `schema.normalizeUrl` output. "Close duplicates" only closes
+ *   tabs whose full URLs match, `#` part included: sites like Gmail keep the view there,
+ *   so tabs that differ in it may hold different work. Opened and saved URLs are always
+ *   the originals.
  * - Saving a tab is a storage mutation. This module never touches the file.
  *
  * Spec: docs/build-plan.md §6 (Left pane).
@@ -58,8 +60,9 @@ export function initTabsPane(root, { attempt, notify }) {
     dropStale(tabViews, tabs);
 
     const copies = new Map(); // tab id -> size of its duplicate set
-    const duplicates = findDuplicates(tabs);
-    for (const set of duplicates) for (const tab of set) copies.set(tab.id, set.length);
+    for (const set of findDuplicates(tabs, normalizeUrl)) {
+      for (const tab of set) copies.set(tab.id, set.length);
+    }
 
     const sections = windows.map((w, i) => {
       const view = getOrCreate(windowViews, w.id, createWindowView);
@@ -73,7 +76,7 @@ export function initTabsPane(root, { attempt, notify }) {
       return view.el;
     });
     setChildren(body, sections);
-    closeDuplicatesButton.hidden = duplicates.length === 0;
+    closeDuplicatesButton.hidden = findDuplicates(tabs, fullUrl).length === 0;
   }
 
   /** Saves the tab as it was when the picker opened, even if it has since moved on. */
@@ -139,7 +142,7 @@ async function closeDuplicates() {
     chrome.tabs.query({ windowType: "normal" }),
     chrome.tabs.getCurrent(),
   ]);
-  const extras = findDuplicates(tabs).flatMap((set) => {
+  const extras = findDuplicates(tabs, fullUrl).flatMap((set) => {
     const keep = set.find((tab) => tab.id === self?.id) ?? oldest(set);
     return set.filter((tab) => tab !== keep).map((tab) => tab.id);
   });
@@ -151,14 +154,16 @@ function oldest(tabs) {
   return tabs.reduce((a, b) => (a.id < b.id ? a : b));
 }
 
-/** Sets of two or more tabs showing the same page. */
-function findDuplicates(tabs) {
-  const byPage = Map.groupBy(
+/** Sets of two or more tabs whose URLs give the same `key`. */
+function findDuplicates(tabs, key) {
+  const sets = Map.groupBy(
     tabs.filter((tab) => tabUrl(tab)),
-    (tab) => normalizeUrl(tabUrl(tab)),
+    (tab) => key(tabUrl(tab)),
   );
-  return [...byPage.values()].filter((set) => set.length > 1);
+  return [...sets.values()].filter((set) => set.length > 1);
 }
+
+const fullUrl = (url) => url;
 
 /** A tab that hasn't finished its first navigation has only a pending URL. */
 function tabUrl(tab) {
