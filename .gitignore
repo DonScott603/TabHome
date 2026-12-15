@@ -1,0 +1,4 @@
+# Personal bookmark data: lives in OneDrive, never in this repo.
+# The wildcards also catch OneDrive conflict copies and dated exports.
+tabhome-bookmarks*.json
+tabme_backup*.json
