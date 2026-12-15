@@ -5,8 +5,8 @@
  * - The only script index.html loads; every other module is reached from here.
  * - On load: starts the two panes, subscribes to `chrome.storage.onChanged` so the UI
  *   re-renders from storage, and registers the sync triggers (page load, returning to
- *   the page). Debounce timings and serialization belong to sync.js, which also pushes
- *   after each local mutation.
+ *   the page, a page saved from the toolbar). Debounce timings and serialization belong
+ *   to sync.js, which also pushes after each local mutation.
  * - Owns the filter box and tells both panes what to show. Keys are handled in
  *   keyboard.js.
  * - Renders the status bar: linked filename, last sync time, browser name, and any
@@ -107,6 +107,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const changed = (...keys) => keys.some((key) => key in changes);
   if (changed("data", "activeSpaceId", "collapsedGroupIds", "fileLinked")) bookmarksPane.render();
   if (changed("fileLinked", "lastSyncAt", "lastError")) renderStatus();
+  if (changes.savedPages?.newValue) syncNow();
 });
 
 /* Filter */
@@ -139,8 +140,10 @@ initKeyboard(filterBox, {
 
 /* Sync triggers */
 
+const syncNow = () => attempt("Couldn't sync", pull);
+
 renderStatus();
-pull();
+syncNow();
 
 // Coming back to this page is the moment to pick up what another browser saved. `focus`
 // alone misses it when the cursor is in the address bar, where a new tab puts it.

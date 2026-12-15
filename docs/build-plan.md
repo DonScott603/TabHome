@@ -23,6 +23,7 @@ render performance must hold at that density.
 ```
 tabhome/
 ├── manifest.json
+├── worker.js               # toolbar button + right-click item (Phase 5)
 ├── CLAUDE.md
 ├── docs/
 │   └── build-plan.md
@@ -38,6 +39,7 @@ tabhome/
     ├── reorder.js          # drag and drop inside the bookmarks pane
     ├── keyboard.js         # filter box keys, arrows, Enter, x
     ├── browser-import.js   # one-time import of the browser's own bookmarks
+    ├── saved-pages.js      # waiting list for pages saved from outside TabHome
     ├── schema.js           # data model, normalization, merge (pure functions)
     ├── sync.js             # orchestration: load/focus/mutation → read-merge-write
     ├── file-store.js       # File System Access: pick, persist handle, read, write
@@ -59,7 +61,9 @@ testable by inspection and reusable by `tools/` scripts.
   "name": "TabHome",
   "version": "0.1.0",
   "description": "Two-pane new tab: live tab manager + OneDrive-synced bookmarks.",
-  "permissions": ["tabs", "storage", "favicon", "bookmarks"],
+  "permissions": ["tabs", "storage", "favicon", "bookmarks", "contextMenus"],
+  "action": { "default_title": "Save to TabHome" },
+  "background": { "service_worker": "worker.js", "type": "module" },
   "chrome_url_overrides": { "newtab": "newtab/index.html" },
   "icons": {
     "16": "icons/icon16.png",
@@ -69,8 +73,8 @@ testable by inspection and reusable by `tools/` scripts.
 }
 ```
 
-No `host_permissions`, no background worker, no content scripts in the core build.
-Phase 5 (optional) adds `action`, `contextMenus`, and a service worker.
+No `host_permissions` and no content scripts. `bookmarks` came with Phase 4; `action`,
+`contextMenus` and the service worker with Phase 5.
 
 ## 3. Data model
 
@@ -124,7 +128,8 @@ Additional `chrome.storage.local` keys (runtime only, never written to the file)
 `fileLinked` (bool), `lastSyncAt`, `lastWriteAt`, `lastError` (string or null),
 `activeSpaceId` (per-browser UI state — deliberately not synced, so Edge can sit on
 Practice while Brave sits on Personal), `collapsedGroupIds` (array; per-browser UI state
-like `activeSpaceId`).
+like `activeSpaceId`), `savedPages` (array of `{ url, title }` waiting to be filed;
+see Phase 5).
 
 ### URL normalization (`schema.normalizeUrl`)
 
@@ -340,6 +345,12 @@ keyboard flows work without mouse, import round-trips into the synced file.
 service worker that only writes the new bookmark into `chrome.storage.local` (never
 touches the file — the next open new-tab page pushes it). Ephemeral-worker rules
 apply: no module-level state, everything read from storage per event.
+
+The worker doesn't write into `data` either. Its copy can be days old, and a bookmark
+added to a folder that another browser has since deleted would be dropped by the merge.
+It appends to `savedPages`; the next new-tab page pulls the file first, then files the
+pages in the folder called "Inbox" (first one found in any space, else a new one in the
+active space). On a link, the right-click item saves the link.
 
 Accept when: with no new-tab page open, toolbar-saving a page then opening a new tab
 shows the bookmark and it reaches the file.

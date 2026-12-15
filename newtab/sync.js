@@ -12,6 +12,8 @@
  *     storage in line with it. The re-read right before writing is what stops one browser
  *     clobbering another. Never skip it.
  *   Neither writes when there is nothing to change.
+ * - Each pull ends by filing the pages saved with the toolbar button (saved-pages.js).
+ *   That has to come after reading the file, and happens even if the file can't be read.
  * - Triggers: pull on page load and on returning to the page (debounced about 2 s); push
  *   after a local mutation (debounced about 1.5 s).
  * - Operations are serialized across this browser's pages, so a pull and a push never
@@ -26,6 +28,7 @@
  */
 
 import * as fileStore from "./file-store.js";
+import { addToInbox, takePages } from "./saved-pages.js";
 import { combine, emptyData, merge, sameData } from "./schema.js";
 import { debounce } from "./util.js";
 
@@ -62,11 +65,15 @@ export async function mutate(change) {
 
 /* File sync */
 
-export function pull() {
-  return withLinkedFile(async (file) => {
+export async function pull() {
+  await withLinkedFile(async (file) => {
     const inFile = await fileStore.readFile(file);
     const stored = await takeIntoStorage(inFile);
     if (!sameData(merge(inFile, stored, timestamp()), inFile)) await updateFile(file);
+  });
+  await takePages(async (pages) => {
+    const { activeSpaceId } = await chrome.storage.local.get("activeSpaceId");
+    await mutate((data, now) => addToInbox(data, pages, activeSpaceId, now));
   });
 }
 
