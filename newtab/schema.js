@@ -16,3 +16,23 @@
  *
  * Spec: docs/build-plan.md §3.
  */
+
+/**
+ * Comparison key for duplicate detection. Two URLs with the same key are duplicates.
+ * Never store or open the result. Input that isn't a valid URL is returned unchanged.
+ *
+ * @param {string} url
+ * @returns {string}
+ */
+export function normalizeUrl(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  u.hash = "";
+  u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
+  if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/$/, "");
+  return u.href;
+}

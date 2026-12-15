@@ -14,3 +14,22 @@
  *
  * Spec: docs/build-plan.md §4-6.
  */
+
+import { initTabsPane } from "./tabs-pane.js";
+
+const ERROR_VISIBLE_MS = 8000;
+
+const status = document.querySelector("#status");
+const idleStatus = status.textContent;
+let errorTimer;
+
+/** Shows a failed action in the status bar for a few seconds. */
+function showError(message) {
+  clearTimeout(errorTimer);
+  status.textContent = message;
+  errorTimer = setTimeout(() => {
+    status.textContent = idleStatus;
+  }, ERROR_VISIBLE_MS);
+}
+
+initTabsPane(document.querySelector("#tabs-pane"), showError);

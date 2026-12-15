@@ -76,11 +76,137 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding: 12px var(--gutter);
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-width: thin;
 }
 
 .empty {
   margin: 0;
   color: var(--muted);
+}
+
+.text-button {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--accent);
+}
+
+/* Tabs */
+
+.window + .window {
+  margin-top: 16px;
+}
+
+.window-heading {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font: 12px/20px var(--font-mono);
+}
+
+.tab-list {
+  margin: 0 -8px; /* row highlight bleeds past the text edge */
+  padding: 0;
+  list-style: none;
+}
+
+.tab-row {
+  display: flex;
+  height: 30px;
+  border-radius: 3px;
+}
+
+.tab-row:hover,
+.tab-row:has([aria-current]) {
+  background: var(--bg-raised);
+}
+
+.tab-main,
+.tab-close {
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px 0 8px;
+  text-align: left;
+}
+
+/* Fixed box, so a row doesn't move when its icon arrives. */
+.favicon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: var(--muted);
+  font: 600 11px/1 var(--font-mono);
+}
+
+.favicon:not(:has(img)) {
+  background: var(--hairline);
+}
+
+.favicon img {
+  width: 16px;
+  height: 16px;
+}
+
+.tab-title,
+.tab-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  color: var(--accent);
+  font: 12px/1 var(--font-mono);
+}
+
+.tab-host {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  color: var(--muted);
+  font: 12px/1.4 var(--font-mono);
+}
+
+.tab-close {
+  flex: none;
+  width: 28px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.tab-close:hover {
+  color: var(--accent);
+}
+
+.tab-row:hover .tab-close,
+.tab-row:has(:focus-visible) .tab-close {
+  opacity: 1;
 }
 
 /* Status bar */
@@ -95,4 +221,10 @@ body {
   color: var(--muted);
   font: 12px/1 var(--font-mono);
   white-space: nowrap;
+}
+
+#status {
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
 }
