@@ -8,7 +8,7 @@
  * - Lists tabs grouped by window; supports activate, close, save to a folder,
  *   duplicate badges, and "Close duplicates" (keeps the oldest of each set, except that
  *   the page the button was clicked on always survives).
- * - Failed actions go to the `onError` callback; main.js shows them in the status bar.
+ * - Actions run through `attempt` from main.js, which reports failures in the status bar.
  * - Re-renders on `chrome.tabs` events, coalesced to one render per 100 ms or so.
  * - Duplicate detection compares `schema.normalizeUrl` output; opened and saved URLs
  *   are always the originals.
@@ -17,8 +17,22 @@
  * Spec: docs/build-plan.md §6 (Left pane).
  */
 
-import { normalizeUrl } from "./schema.js";
-import { coalesce, displayHost, faviconUrl } from "./util.js";
+import { openFolderPicker } from "./bookmarks-pane.js";
+import { addItem, normalizeUrl } from "./schema.js";
+import { mutate } from "./sync.js";
+import {
+  button,
+  coalesce,
+  displayHost,
+  dropStale,
+  element,
+  faviconLetter,
+  faviconUrl,
+  getOrCreate,
+  plural,
+  setChildren,
+  setText,
+} from "./util.js";
 
 const RENDER_DELAY_MS = 100;
 
@@ -26,14 +40,12 @@ const RENDER_DELAY_MS = 100;
  * Starts the pane: renders once, then keeps itself current from browser events.
  *
  * @param {HTMLElement} root the `#tabs-pane` element
- * @param {(message: string) => void} onError
+ * @param {{ attempt: Function, notify: Function }} status reporting helpers from main.js
  */
-export function initTabsPane(root, onError) {
+export function initTabsPane(root, { attempt, notify }) {
   const body = root.querySelector(".pane-body");
   const closeDuplicatesButton = root.querySelector("#close-duplicates");
 
-  // Elements are reused between renders, so a re-render never swaps a row out from under
-  // a click, drops keyboard focus, or makes favicons flicker.
   const windowViews = new Map(); // window id -> view
   const tabViews = new Map(); // tab id -> view
 
@@ -51,8 +63,7 @@ export function initTabsPane(root, onError) {
 
     const sections = windows.map((w, i) => {
       const view = getOrCreate(windowViews, w.id, createWindowView);
-      const count = `${w.tabs.length} ${w.tabs.length === 1 ? "tab" : "tabs"}`;
-      setText(view.heading, `Window ${i + 1} · ${count}`);
+      setText(view.heading, `Window ${i + 1} · ${plural(w.tabs.length, "tab")}`);
       const rows = w.tabs.map((tab) => {
         const tabView = getOrCreate(tabViews, tab.id, createTabView);
         updateTabView(tabView, tab, copies.get(tab.id) ?? 1);
@@ -65,13 +76,16 @@ export function initTabsPane(root, onError) {
     closeDuplicatesButton.hidden = duplicates.length === 0;
   }
 
-  /** Runs an async action, reporting a failure instead of throwing. */
-  async function attempt(failure, action) {
-    try {
-      await action();
-    } catch (error) {
-      onError(`${failure}: ${error.message}`);
-    }
+  /** Saves the tab as it was when the picker opened, even if it has since moved on. */
+  function saveTab(anchor, { tab }) {
+    const url = tabUrl(tab);
+    const title = tab.title || url;
+    const save = (folder, space) => attempt("Couldn't save that tab", async () => {
+      const bookmark = { id: crypto.randomUUID(), url, title, groupId: folder.id };
+      await mutate((data, now) => addItem(data, "bookmark", bookmark, now));
+      notify(`Saved to ${space.name} / ${folder.name}`);
+    });
+    attempt("Couldn't list folders", () => openFolderPicker(anchor, save));
   }
 
   const refresh = () => attempt("Couldn't list tabs", render);
@@ -81,7 +95,10 @@ export function initTabsPane(root, onError) {
     const row = event.target.closest(".tab-row");
     if (!row) return;
     const tabId = Number(row.dataset.tabId);
-    if (event.target.closest(".tab-close")) {
+    const saveButton = event.target.closest(".tab-save");
+    if (saveButton) {
+      saveTab(saveButton, tabViews.get(tabId));
+    } else if (event.target.closest(".tab-close")) {
       attempt("Couldn't close that tab", () => chrome.tabs.remove(tabId));
     } else {
       attempt("Couldn't switch to that tab", () => activateTab(tabId));
@@ -162,8 +179,7 @@ function createTabView(tabId) {
   const el = element("li", "tab-row");
   el.dataset.tabId = tabId;
 
-  const main = element("button", "tab-main");
-  main.type = "button";
+  const main = button("tab-main");
   const favicon = element("span", "favicon");
   favicon.ariaHidden = "true";
   const title = element("span", "tab-title");
@@ -171,17 +187,17 @@ function createTabView(tabId) {
   const host = element("span", "tab-host");
   main.append(favicon, title, badge, host);
 
-  const close = element("button", "tab-close");
-  close.type = "button";
-  close.textContent = "×";
+  const save = button("icon-button tab-save", "+");
+  const close = button("icon-button tab-close", "×");
 
-  el.append(main, close);
-  return { el, main, favicon, title, badge, host, close, faviconKey: null };
+  el.append(main, save, close);
+  return { el, main, favicon, title, badge, host, save, close, faviconKey: null, tab: null };
 }
 
 function updateTabView(view, tab, copies) {
   const url = tabUrl(tab);
   const title = tab.title || url;
+  view.tab = tab;
 
   setText(view.title, title);
   setText(view.host, displayHost(url));
@@ -189,6 +205,7 @@ function updateTabView(view, tab, copies) {
   view.badge.hidden = copies < 2;
   view.main.title = `${title}\n${url}`;
   view.main.ariaCurrent = tab.active ? "true" : null;
+  view.save.ariaLabel = `Save ${title} to a folder`;
   view.close.ariaLabel = `Close ${title}`;
   updateFavicon(view, tab, url, title);
 }
@@ -199,7 +216,7 @@ function updateTabView(view, tab, copies) {
  * it is only ever a flag here, because it can point at the network.
  */
 function updateFavicon(view, tab, url, title) {
-  const letter = (displayHost(url).replace(/^www\./, "") || title || "?")[0].toUpperCase();
+  const letter = faviconLetter(url, title);
   const key = tab.favIconUrl ? `${url} ${tab.favIconUrl}` : letter;
   if (view.faviconKey === key) return;
   view.faviconKey = key;
@@ -213,35 +230,4 @@ function updateFavicon(view, tab, url, title) {
   img.addEventListener("error", () => img.replaceWith(letter));
   img.src = faviconUrl(url);
   view.favicon.replaceChildren(img);
-}
-
-/* DOM helpers */
-
-function element(tag, className = "") {
-  const el = document.createElement(tag);
-  el.className = className;
-  return el;
-}
-
-function setText(el, text) {
-  if (el.textContent !== text) el.textContent = text;
-}
-
-function getOrCreate(views, id, create) {
-  if (!views.has(id)) views.set(id, create(id));
-  return views.get(id);
-}
-
-function dropStale(views, items) {
-  const live = new Set(items.map((item) => item.id));
-  for (const id of views.keys()) if (!live.has(id)) views.delete(id);
-}
-
-/** Makes `children` the parent's children, moving only the ones out of place. */
-function setChildren(parent, children) {
-  const wanted = new Set(children);
-  for (const child of [...parent.children]) if (!wanted.has(child)) child.remove();
-  children.forEach((child, i) => {
-    if (parent.children[i] !== child) parent.insertBefore(child, parent.children[i] ?? null);
-  });
 }

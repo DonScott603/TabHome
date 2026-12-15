@@ -85,7 +85,38 @@ body {
   color: var(--muted);
 }
 
+.empty-state .text-button {
+  margin: 4px 0 0 -8px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: 16px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: var(--accent);
+}
+
 .text-button {
+  flex: none;
   margin-left: auto;
   padding: 4px 8px;
   border: 0;
@@ -129,17 +160,13 @@ body {
   background: var(--bg-raised);
 }
 
-.tab-main,
-.tab-close {
+.tab-main {
   border: 0;
   border-radius: 3px;
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
-}
-
-.tab-main {
   display: flex;
   flex: 1;
   align-items: center;
@@ -191,22 +218,312 @@ body {
   font: 12px/1.4 var(--font-mono);
 }
 
-.tab-close {
-  flex: none;
-  width: 28px;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1;
+/* Quiet until the row is hovered or holds keyboard focus. */
+.tab-row .icon-button,
+.folder-menu,
+.bookmark-actions {
   opacity: 0;
 }
 
-.tab-close:hover {
+.tab-row:hover .icon-button,
+.tab-row:has(:focus-visible) .icon-button,
+.folder-header:hover .folder-menu,
+.folder-header:has(:focus-visible) .folder-menu,
+.bookmark-row:hover .bookmark-actions,
+.bookmark-row:has(:focus-visible) .bookmark-actions {
+  opacity: 1;
+}
+
+/* Spaces */
+
+.space-bar {
+  display: flex;
+  height: 100%;
+  margin-left: -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.space-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+}
+
+.space-tab:has([aria-current]) {
+  border-bottom-color: var(--accent);
+}
+
+.space-name {
+  height: 100%;
+  padding: 2px 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.space-name:hover,
+.space-name[aria-current] {
+  color: var(--text);
+}
+
+.space-name:not([aria-current]) ~ .space-menu {
+  display: none;
+}
+
+/* Folders */
+
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: start;
+  gap: 20px 24px;
+}
+
+.folder {
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--folder-color, var(--hairline));
+}
+
+.folder-header {
+  display: flex;
+  align-items: center;
+  height: 28px;
+}
+
+.folder-header h2 {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.folder-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--folder-color, var(--text));
+  font: 600 13px/1.4 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-chevron {
+  flex: none;
+  width: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.folder-name,
+.bookmark-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-count {
+  flex: none;
+  color: var(--muted);
+  font: 12px/1 var(--font-mono);
+}
+
+.folder-hint {
+  padding: 4px 8px;
+}
+
+/* Bookmarks */
+
+.bookmark-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bookmark-row {
+  position: relative;
+  height: 28px;
+  border-radius: 3px;
+}
+
+.bookmark-row:hover {
+  background: var(--bg-raised);
+}
+
+.bookmark-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 8px;
+  border-radius: 3px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Laid over the end of the title, so titles get the full width the rest of the time. */
+.bookmark-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  border-radius: 3px;
+  background: var(--bg-raised);
+}
+
+/* Popover */
+
+#popover {
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  max-width: 440px;
+  margin: 2px 0;
+  padding: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item[aria-current] {
+  background: var(--hairline);
+}
+
+.menu-item:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu-item.confirm {
   color: var(--accent);
 }
 
-.tab-row:hover .tab-close,
-.tab-row:has(:focus-visible) .tab-close {
-  opacity: 1;
+.picker {
+  display: grid;
+  grid-template-columns: 150px 220px;
+  gap: 6px;
+}
+
+.picker-column {
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-width: thin;
+}
+
+.picker-column .empty {
+  padding: 5px 10px;
+}
+
+.picker-folder {
+  border-left: 3px solid var(--folder-color, var(--hairline));
+  border-radius: 0 3px 3px 0;
+}
+
+.picker-folder + .picker-folder {
+  margin-top: 2px;
+}
+
+.popover-form {
+  display: grid;
+  gap: 10px;
+  width: 260px;
+  padding: 6px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.text-input {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 var(--font-ui);
+}
+
+.inline-input {
+  width: 160px;
+  height: 26px;
+  margin: 0 4px;
+}
+
+.submit-button {
+  justify-self: start;
+  padding: 4px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.swatches {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+}
+
+.popover-form .swatches {
+  padding: 0;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: var(--folder-color, none);
+  appearance: none;
+  cursor: pointer;
+}
+
+.swatch:checked {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Status bar */

@@ -15,21 +15,49 @@
  * Spec: docs/build-plan.md §4-6.
  */
 
+import { initBookmarksPane } from "./bookmarks-pane.js";
+import { mutate } from "./sync.js";
 import { initTabsPane } from "./tabs-pane.js";
 
-const ERROR_VISIBLE_MS = 8000;
+const MESSAGE_VISIBLE_MS = 8000;
 
 const status = document.querySelector("#status");
 const idleStatus = status.textContent;
-let errorTimer;
+let messageTimer;
 
-/** Shows a failed action in the status bar for a few seconds. */
-function showError(message) {
-  clearTimeout(errorTimer);
+/** Shows a message in the status bar for a few seconds. */
+function notify(message) {
+  clearTimeout(messageTimer);
   status.textContent = message;
-  errorTimer = setTimeout(() => {
+  messageTimer = setTimeout(() => {
     status.textContent = idleStatus;
-  }, ERROR_VISIBLE_MS);
+  }, MESSAGE_VISIBLE_MS);
 }
 
-initTabsPane(document.querySelector("#tabs-pane"), showError);
+/** Runs an action, reporting a failure in the status bar instead of throwing. */
+async function attempt(failure, action) {
+  try {
+    await action();
+  } catch (error) {
+    notify(`${failure}: ${error.message}`);
+  }
+}
+
+initTabsPane(document.querySelector("#tabs-pane"), { attempt, notify });
+const bookmarksPane = initBookmarksPane(document.querySelector("#bookmarks-pane"), { attempt });
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local") bookmarksPane.render();
+});
+
+// Temporary, until Phase 3 links the real file: run `await tabhomeDev.loadSeed()` in the
+// page's console to REPLACE this browser's bookmarks with tabhome-bookmarks.json from the
+// extension folder.
+globalThis.tabhomeDev = {
+  async loadSeed() {
+    const response = await fetch(chrome.runtime.getURL("tabhome-bookmarks.json"));
+    const seed = await response.json();
+    await mutate(() => seed);
+    return `${seed.spaces.length} spaces, ${seed.groups.length} folders, ${seed.bookmarks.length} bookmarks`;
+  },
+};

@@ -1,7 +1,10 @@
 /**
- * @file sync.js: reconciles `chrome.storage.local` with the linked file.
+ * @file sync.js: owns the stored bookmarks data and reconciles it with the linked file.
  *
  * Contract
+ * - `mutate()` is the only way the UI changes `data`. Every write to `data`, including
+ *   the ones `pull()` makes, happens under one lock shared by all of this browser's
+ *   TabHome pages, so two open pages can't overwrite each other's changes.
  * - The file is touched through two operations only:
  *   - `pull()`: read file, merge with storage, write storage; if the merge differs from
  *     what the file held, follow with `push()`.
@@ -16,3 +19,27 @@
  *
  * Spec: docs/build-plan.md §4.
  */
+
+import { emptyData } from "./schema.js";
+
+const DATA_LOCK = "tabhome-data";
+
+/** The stored spaces, folders and bookmarks; empty until something is saved. */
+export async function loadData() {
+  const { data } = await chrome.storage.local.get("data");
+  return data ?? emptyData();
+}
+
+/**
+ * Applies one change to the stored data.
+ *
+ * @param {(data: object, now: string) => object} change returns the new data; throwing
+ *   leaves storage untouched
+ */
+export function mutate(change) {
+  return navigator.locks.request(DATA_LOCK, async () => {
+    const now = new Date().toISOString();
+    const data = change(await loadData(), now);
+    await chrome.storage.local.set({ data: { ...data, updatedAt: now } });
+  });
+}

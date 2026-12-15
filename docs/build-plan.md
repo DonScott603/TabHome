@@ -120,7 +120,8 @@ never be left for the merge to resurrect.
 Additional `chrome.storage.local` keys (runtime only, never written to the file):
 `fileLinked` (bool), `lastSyncAt`, `lastWriteAt`, `lastError` (string or null),
 `activeSpaceId` (per-browser UI state — deliberately not synced, so Edge can sit on
-Practice while Brave sits on Personal).
+Practice while Brave sits on Personal), `collapsedGroupIds` (array; per-browser UI state
+like `activeSpaceId`).
 
 ### URL normalization (`schema.normalizeUrl`)
 

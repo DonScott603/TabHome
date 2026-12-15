@@ -22,16 +22,19 @@
 
       <section id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
         <header class="pane-header">
-          <h1 id="bookmarks-heading">Bookmarks</h1>
+          <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
+          <nav class="space-bar" aria-label="Spaces"></nav>
+          <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
+          <button id="new-folder" class="text-button" type="button" hidden>New folder</button>
         </header>
-        <div class="pane-body">
-          <p class="empty">Spaces and folders will appear here.</p>
-        </div>
+        <div class="pane-body"></div>
       </section>
     </main>
 
     <footer class="status-bar">
       <span id="status" role="status">Not linked to a file</span>
     </footer>
+
+    <div id="popover" popover></div>
   </body>
 </html>

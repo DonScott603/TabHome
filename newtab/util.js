@@ -1,12 +1,13 @@
 /**
- * @file util.js: small shared helpers with no state of their own.
+ * @file util.js: small shared helpers.
  *
  * Contract
  * - Timer helpers (debounce, coalesce), display formatting, UUIDs, and the favicon URL
  *   builder.
  * - Favicon URLs point only at the extension's built-in `_favicon/` endpoint. Never
  *   return a remote URL.
- * - Nothing here reads or writes storage, the file, or the DOM.
+ * - Generic DOM helpers shared by the two panes. Markup for a pane stays in that pane.
+ * - Nothing here reads or writes storage or the file.
  *
  * Spec: docs/build-plan.md §1; favicon rule in CLAUDE.md.
  */
@@ -54,4 +55,86 @@ export function displayHost(url) {
   } catch {
     return "";
   }
+}
+
+/** Letter shown in place of an icon for a page that has none. */
+export function faviconLetter(url, title) {
+  return (displayHost(url).replace(/^www\./, "") || title || "?")[0].toUpperCase();
+}
+
+const icons = new Map(); // page URL -> promise of a blob URL, or null when there is no icon
+let globe;
+
+/**
+ * Looks up a page's icon in the browser's local cache. Resolves to an image URL, or null
+ * if the browser has none. Since the endpoint answers with a globe in that case, the
+ * answer is compared with the one for an address that cannot exist. The only address
+ * fetched is the extension's own `_favicon/` endpoint.
+ *
+ * @param {string} pageUrl
+ * @returns {Promise<string | null>}
+ */
+export function cachedFavicon(pageUrl) {
+  if (!icons.has(pageUrl)) icons.set(pageUrl, lookUpFavicon(pageUrl));
+  return icons.get(pageUrl);
+}
+
+async function lookUpFavicon(pageUrl) {
+  globe ??= readFavicon("https://tabhome.invalid/");
+  const [icon, none] = await Promise.all([readFavicon(pageUrl), globe]);
+  const missing = icon.length === none.length && icon.every((byte, i) => byte === none[i]);
+  return missing ? null : URL.createObjectURL(new Blob([icon], { type: "image/png" }));
+}
+
+async function readFavicon(pageUrl) {
+  const response = await fetch(faviconUrl(pageUrl));
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** "1 tab", "14 tabs". */
+export function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/* DOM helpers. Views are kept in maps by id and reused between renders, so a re-render
+   never swaps an element out from under a click, keyboard focus, or an open editor. */
+
+export function element(tag, className = "", text = "") {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+export function button(className, text, label = "") {
+  const el = element("button", className, text);
+  el.type = "button";
+  if (label) {
+    el.ariaLabel = label;
+    el.title = label;
+  }
+  return el;
+}
+
+export function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+export function getOrCreate(views, id, create) {
+  if (!views.has(id)) views.set(id, create(id));
+  return views.get(id);
+}
+
+export function dropStale(views, items) {
+  const live = new Set(items.map((item) => item.id));
+  for (const id of views.keys()) if (!live.has(id)) views.delete(id);
+}
+
+/** Makes `children` the parent's children, moving only the ones out of place. */
+export function setChildren(parent, children) {
+  const wanted = new Set(children);
+  for (const child of [...parent.children]) if (!wanted.has(child)) child.remove();
+  children.forEach((child, i) => {
+    if (parent.children[i] !== child) parent.insertBefore(child, parent.children[i] ?? null);
+  });
 }
