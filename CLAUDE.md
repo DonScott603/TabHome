@@ -63,7 +63,12 @@ criteria pass. Real seed data exists (a converted TabMe library: 7 spaces, 31 fo
 
 ## Testing
 
-There is no test framework; verification is loading unpacked and walking the manual
-checklist at the end of each phase in the build plan. When a phase is done, say which
+Run `node tests/run.mjs` after changing the extension (about 10 minutes; add a test's name
+to run just that one, e.g. `data`). It drives Chrome, Edge and Brave with throwaway
+profiles and made-up bookmarks; see `tests/README.md`. Never put real bookmark data in
+the tests.
+
+There is no test framework, and the tests don't replace the manual checklist at the end
+of each phase in the build plan: load unpacked and walk it. When a phase is done, say which
 checklist items you verified by reasoning vs. which ones need Scott to confirm in a
 real browser (file pickers and permission prompts can only be exercised by hand).
