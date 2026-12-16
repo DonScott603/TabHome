@@ -355,6 +355,175 @@ active space). On a link, the right-click item saves the link.
 Accept when: with no new-tab page open, toolbar-saving a page then opening a new tab
 shows the bookmark and it reaches the file.
 
+### Phase 6 — Page design refresh
+
+A visual pass over the new-tab page now that every feature exists and has been used
+daily. Scope is the look only: no change to the data model, sync, file access, or
+what any control does. The §6 design direction stays the starting point; this phase
+revises it with Scott rather than replacing it, and §6 is updated to match whatever
+is decided so it stays the single source for the look.
+
+Phase 6 comes before Phase 7 because the store listing needs final screenshots and a
+real icon, and both should show the refreshed page.
+
+Work in this order:
+
+1. **Audit.** Screenshot the current page in all three browsers, dark and light, at
+   the Practice space's density and at a narrow window (~1000 px). List what reads
+   wrong next to the §6 direction: spacing, hierarchy, contrast, alignment, the space
+   tab row, folder headers, hover affordances, empty states, the status bar.
+2. **Decide the open questions below with Scott.** Mock options as static HTML
+   variants or screenshots of a branch, not as prose; pick, then build.
+3. **Build** the decisions in `newtab.css` first, touching markup in the two pane
+   modules only where the CSS can't reach. Tokens stay CSS custom properties at the
+   top of `newtab.css` so both themes share one structure.
+4. **Icon.** Replace the generated placeholder icons with a real mark at 16, 32, 48
+   and 128 px. The 128 px file is also the store icon: 96 × 96 artwork centred with
+   16 px of transparent padding, legible on both light and dark backgrounds.
+
+Open design questions for Scott (decide before building; do not invent answers):
+- What, specifically, prompted the refresh: overall feel, particular screens, or
+  things that are hard to find or use?
+- Keep the dark graphite + amber direction, or explore a different palette? Should
+  the light theme get equal attention or stay a faithful inversion?
+- Pane split: keep the fixed ~40 / 60, make it draggable (stored per browser like
+  `activeSpaceId`), or let the tabs pane collapse?
+- Space tabs: stay as a horizontal row, or move to a vertical rail? How should they
+  behave when there are more than fit on one line?
+- Folder color treatment: thin rule plus tinted title as now, or stronger (header
+  band, tinted background)?
+- Density: are 28–32 px rows still right, or is a roomier option (or a
+  compact/comfortable toggle) wanted?
+- Typography: keep the system UI + monospace pairing, or change the face or sizes?
+- Any personal touches: greeting, clock, date, background image or texture? (Each
+  must work offline; no remote fonts or images, per invariant 6.)
+- Icon: any idea of the mark, or should options be proposed?
+
+Accept when: Scott has signed off on the decisions above and §6 reflects them; the
+page matches the agreed look in Chrome, Edge and Brave in dark and light; the
+Practice space still meets the density benchmark (or the new agreed one) with no
+wrapping titles; keyboard focus is visible everywhere and `prefers-reduced-motion` is
+respected; text meets WCAG AA contrast in both themes; no fonts, images or other
+assets load from the network; the new icons appear in the toolbar, the extensions
+page and the tab strip; `node tests/run.mjs` passes, with the layout test's
+expectations updated only where the agreed design changed them.
+
+### Phase 7 — Publish to the Chrome Web Store
+
+Put TabHome on the Chrome Web Store so it installs without Developer mode. Brave
+installs extensions straight from the Chrome Web Store, so one listing covers Chrome
+and Brave. Edge can also install from it (after allowing extensions from other
+stores); a separate, free Microsoft Edge Add-ons listing is an open question below.
+The codebase and manifest stay the same for every store: still no per-browser
+branches.
+
+Check each requirement against Google's current docs at the time of doing it; the
+dashboard and policies change. References:
+developer.chrome.com/docs/webstore (register, cws-dashboard-privacy, images,
+program-policies).
+
+**Developer account.** Register at the Chrome Web Store Developer Dashboard with a
+Google account Scott controls, accept the developer agreement, and pay the one-time
+US$5 registration fee. The developer contact email can't be changed later, so pick it
+deliberately; it is shown to users. Turn on 2-Step Verification for the account and
+complete any trader / non-trader declaration the dashboard asks for.
+
+**Manifest and package.**
+- Version: start at `1.0.0`; every upload needs a higher `version` than the last.
+- `description` is the store summary: 132 characters at most, and it should say what
+  the page does in plain words, without mentioning OneDrive as a requirement.
+- Permissions: keep only what the code uses today and be ready to justify each one
+  (below). Consider moving `bookmarks` to `optional_permissions` and requesting it
+  only when the user clicks Import (it is used once, and it adds an install
+  warning); this changes `browser-import.js` and is worth doing before the first
+  upload, because adding a permission later disables the extension for existing
+  users until they accept it.
+- Package: a script under `tools/` that zips only the runtime files (`manifest.json`,
+  `worker.js`, `newtab/`, `icons/`) with `manifest.json` at the root of the zip.
+  `tests/`, `tools/`, `docs/`, `CLAUDE.md`, `README.md` and any bookmark data stay
+  out. No build step is introduced; the zip is the repo's files as they are. The
+  zip is a release artifact and is not committed.
+
+**Privacy practices tab.**
+- Single purpose (draft): "TabHome replaces the new tab page with a dashboard for
+  managing open tabs and organizing bookmarks." The toolbar button and right-click
+  item only save pages into that same bookmark library, so they fall under it.
+- Permission justifications (drafts):
+  - `tabs`: lists, activates and closes the user's open tabs in the left pane and
+    reads the current tab's URL and title when saving it.
+  - `storage`: keeps the bookmark library and per-browser settings in
+    `chrome.storage.local`.
+  - `favicon`: shows site icons from the browser's own favicon cache, so no icon is
+    fetched from the network.
+  - `bookmarks`: one-time import of the browser's existing bookmarks, only when the
+    user clicks Import.
+  - `contextMenus`: adds the "Save to TabHome" right-click item.
+  - The `chrome_url_overrides` new-tab override is the product itself.
+- Remote code: "No, I am not using remote code." Everything ships in the package.
+- Data usage: TabHome sends nothing anywhere: no network requests, no analytics, no
+  accounts. Open question below on which boxes that means ticking, since it does
+  read tab URLs and titles locally. Tick the three certifications (no selling, no
+  unrelated use, no creditworthiness use).
+- Privacy policy: add `PRIVACY.md` to the repo and link to it on GitHub (the repo is
+  public). It states plainly: what TabHome reads (open tabs, bookmarks, the file the
+  user links), where it keeps it (`chrome.storage.local` and the user's chosen file),
+  that nothing leaves the device, that there are no analytics or third parties, and
+  who to contact. The policy, the data-usage answers and the listing text must agree.
+
+**Store listing.**
+- Description: what it does, the two panes, spaces and folders, the optional synced
+  file and how it works (any folder; OneDrive or similar syncs it between machines),
+  the no-network promise, and a short setup note for Brave
+  (`brave://flags/#file-system-access-api` is needed only for file sync; without it
+  everything works browser-only).
+- Category (Productivity or Tools), language, and a support link (the repo's Issues
+  page, or an email).
+- Images: the 128 px icon from Phase 6; 1–5 screenshots at 1280 × 800 (or 640 × 400)
+  of the refreshed page in both themes, made with made-up bookmarks only, never
+  Scott's real library; a 440 × 280 small promo tile (optional, but listings
+  without one rank lower); a 1400 × 560 marquee only if being featured matters.
+- Visibility: Public, Unlisted (installable only by link), or Private. See open
+  questions.
+
+**Review and updates.**
+- Submit for review. Expect anything from a day to a few weeks; extensions that
+  override the new tab page and ask for `tabs` can draw closer review. If rejected,
+  the email names the policy: fix that, bump the version and resubmit, without
+  arguing broader changes into the same upload.
+- Choose whether a passed review publishes immediately or waits for a manual
+  "Publish" click (deferred publishing), so a release can be timed.
+- Updates: bump `version`, run `node tests/run.mjs`, build the zip, upload, and
+  submit. Installed copies auto-update after approval, typically within hours. Note
+  each release's version and date in the repo (a `CHANGELOG.md` or git tags).
+- After install from the store, Chrome assigns a different extension id from the
+  unpacked copy. The two can sit side by side, but each has its own storage and
+  file link: Scott's own browsers should switch to the store copy deliberately,
+  re-link the OneDrive file in each, and then remove the unpacked copy.
+
+Open questions for Scott (decide before submitting):
+- Visibility: Public, or Unlisted while it's just Scott and a few people?
+- Also list on Microsoft Edge Add-ons (free, separate review), or have Edge users
+  install from the Chrome Web Store?
+- Which Google account and which public contact email?
+- Data usage boxes: does reading tab URLs and titles locally count as "web history"
+  / "website content" under the User Data FAQ when nothing is transmitted? Read the
+  FAQ at submission time and pick the honest answer; when in doubt, disclose.
+- Not approved, raised only as ideas for making setup easier for people who aren't
+  Scott: a first-run setup screen, and a sync option that doesn't need a file
+  (browser-only, e.g. `chrome.storage.sync`, which would change the
+  file-as-durable-store design in invariants 2–3 and has small quotas). Either would be its own phase with
+  its own spec, decided before or after the first listing.
+
+Accept when: the developer account is registered and verified; `PRIVACY.md` is in
+the repo and linked; the zip built by the packaging script loads cleanly as an
+unpacked extension and contains nothing outside the runtime files; the listing,
+privacy tab and permission justifications are complete and consistent; the item
+passes review and is published at the chosen visibility; installing from the store
+in Chrome and Brave (and in Edge, by whichever route was chosen) gives a working
+page, with file linking working in each after the one-time Brave flag; DevTools
+shows no network requests from the store build; a test update (version bump)
+reaches an installed copy.
+
 ---
 
 ## 8. Manual test checklist (run after every phase)

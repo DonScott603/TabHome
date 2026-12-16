@@ -9,7 +9,7 @@ This repo contains the planning documents plus one finished tool:
 
 - `CLAUDE.md` — invariants and conventions Claude Code reads automatically every session
 - `docs/build-plan.md` — the full spec: data model (spaces → folders → bookmarks),
-  merge algorithm with cascading tombstones, sync design, UI, and five phases with
+  merge algorithm with cascading tombstones, sync design, UI, and seven phases with
   acceptance criteria
 - `tools/convert-tabme.mjs` — converts a TabMe backup export into the TabHome data
   file (already run once; re-run only if you take a fresh TabMe export)
