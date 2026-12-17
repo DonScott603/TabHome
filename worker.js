@@ -15,6 +15,8 @@
 import { queuePage } from "./newtab/saved-pages.js";
 
 const FEEDBACK_MS = 2500;
+const SAVED = { text: "✓", color: "#2563d9" }; // --accent-text and --error in newtab.css
+const FAILED = { text: "!", color: "#d13b3b" };
 
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.contextMenus.removeAll(); // a reload can find the old item still there
@@ -36,14 +38,14 @@ async function save(tab, linkUrl) {
   const title = linkUrl ? linkUrl.replace(/^https?:\/\/(www\.)?/, "") : tab.title || url;
   try {
     await queuePage({ url, title });
-    await showResult(tab.id, "✓", "Saved to TabHome");
+    await showResult(tab.id, SAVED, "Saved to TabHome");
   } catch (error) {
-    await showResult(tab.id, "!", `Couldn't save to TabHome: ${error.message}`);
+    await showResult(tab.id, FAILED, `Couldn't save to TabHome: ${error.message}`);
   }
 }
 
-async function showResult(tabId, text, title) {
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: "#d9a441" });
+async function showResult(tabId, { text, color }, title) {
+  await chrome.action.setBadgeBackgroundColor({ tabId, color });
   await chrome.action.setBadgeText({ tabId, text });
   await chrome.action.setTitle({ tabId, title });
   await new Promise((resolve) => setTimeout(resolve, FEEDBACK_MS));
