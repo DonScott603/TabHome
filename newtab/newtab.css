@@ -1,37 +1,49 @@
-/* TabHome: quiet instrument panel. Design direction: docs/build-plan.md §6. */
+/* TabHome: light and roomy. Design direction: docs/build-plan.md, Phase 6. */
 
 :root {
-  color-scheme: dark light;
+  color-scheme: light dark;
 
-  --bg: #1b1d22;
-  --bg-raised: #22252c;
-  --text: #d6d9de;
-  --muted: #8a8f99;
-  --hairline: #2e323a;
-  --accent: #d9a441; /* interactive states and the duplicate badge only */
+  --bg: #ffffff;
+  --bg-side: #f6f7f9; /* sidebar, status bar */
+  --bg-raised: #ffffff; /* popovers */
+  --bg-hover: #eef1f5;
+  --bg-selected: #e3ebfd;
+  --text: #1f2328;
+  --muted: #646972;
+  --hairline: #e5e7eb;
+  --accent: #2f6fed; /* lines, outlines and fills */
+  --accent-text: #2563d9; /* the same blue, deep enough to read on every ground above */
 
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
   --gutter: 16px;
 
+  /* Density. A compact page changes these and nothing else. */
+  --font-size: 14px;
+  --row: 32px;
+  --gap: 44px;
+
   /* Folder colors are pastels picked for neither theme, so their lightness is capped
      where they are used. `l` is the color's own. */
-  --folder-text-lightness: max(l, 0.7);
-  --folder-rule-lightness: l;
+  --folder-text-lightness: min(l, 0.45);
+  --folder-rule-lightness: min(l, 0.75);
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #f7f4ed;
-    --bg-raised: #ece7dc;
-    --text: #2c2a26;
-    --muted: #676258;
-    --hairline: #d6d0c2;
-    --accent: #8a5a00;
+    --bg: #1c1e23;
+    --bg-side: #16181c;
+    --bg-raised: #24272e;
+    --bg-hover: #2a2e36;
+    --bg-selected: #26355a;
+    --text: #e4e6ea;
+    --muted: #9a9fa8;
+    --hairline: #2e323a;
+    --accent: #7aa5ff;
+    --accent-text: #7aa5ff;
 
-    --folder-text-lightness: min(l, 0.45);
-    --folder-rule-lightness: min(l, 0.75);
+    --folder-text-lightness: max(l, 0.7);
+    --folder-rule-lightness: l;
   }
 }
 
@@ -48,7 +60,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.4 var(--font-ui);
+  font: var(--font-size)/1.4 var(--font-ui);
 }
 
 :focus-visible {
@@ -65,9 +77,9 @@ body {
   height: 34px;
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--hairline);
-  background: var(--bg-raised);
+  background: var(--bg-side);
   color: var(--muted);
-  font: 12px/1 var(--font-mono);
+  font: 12px/1 var(--font-ui);
 }
 
 #filter {
@@ -99,7 +111,7 @@ body {
 }
 
 .filter-bar:has(#filter:focus) label[for="filter"] {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .all-spaces {
@@ -151,7 +163,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .pane-header h1 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size);
   font-weight: 600;
 }
 
@@ -214,7 +226,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .text-button:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Tabs */
@@ -226,7 +238,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 .window-heading {
   margin: 0 0 4px;
   color: var(--muted);
-  font: 12px/20px var(--font-mono);
+  font: 12px/20px var(--font-ui);
 }
 
 .tab-list {
@@ -243,7 +255,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .tab-row:hover,
 .tab-row:has([aria-current]) {
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 .tab-main {
@@ -271,7 +283,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   height: 16px;
   border-radius: 3px;
   color: var(--muted);
-  font: 600 11px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-ui);
 }
 
 .favicon:not(:has(img)) {
@@ -292,8 +304,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .badge {
   flex: none;
-  color: var(--accent);
-  font: 12px/1 var(--font-mono);
+  color: var(--accent-text);
+  font: 12px/1 var(--font-ui);
 }
 
 .tab-host {
@@ -301,7 +313,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   max-width: 40%;
   margin-left: auto;
   color: var(--muted);
-  font: 12px/1.4 var(--font-mono);
+  font: 12px/1.4 var(--font-ui);
 }
 
 /* Quiet until the row is hovered or holds keyboard focus. */
@@ -409,7 +421,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   border-radius: 3px;
   background: none;
   color: oklab(from var(--folder-color, var(--text)) var(--folder-text-lightness) a b);
-  font: 600 13px/1.4 var(--font-ui);
+  font: 600 var(--font-size)/1.4 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -439,14 +451,14 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 .folder-count {
   flex: none;
   color: var(--muted);
-  font: 12px/1 var(--font-mono);
+  font: 12px/1 var(--font-ui);
 }
 
 .folder-space {
   margin-left: auto;
   overflow: hidden;
   color: var(--muted);
-  font: 12px/1.4 var(--font-mono);
+  font: 12px/1.4 var(--font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -471,7 +483,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .bookmark-row:hover {
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 .bookmark-link {
@@ -491,7 +503,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   inset: 0 0 0 auto;
   display: flex;
   border-radius: 3px;
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 /* Dragging. The line shows where the dragged item will land. */
@@ -501,7 +513,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 [data-drop="inside"] {
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 [data-drop]:not([data-drop="inside"])::after {
@@ -584,7 +596,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .menu-item.confirm {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .picker {
@@ -634,7 +646,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   border-radius: 3px;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.4 var(--font-ui);
+  font: var(--font-size)/1.4 var(--font-ui);
 }
 
 .inline-input {
@@ -649,7 +661,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   border: 1px solid var(--accent);
   border-radius: 3px;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   cursor: pointer;
 }
@@ -695,9 +707,9 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   height: 26px;
   padding: 0 var(--gutter);
   border-top: 1px solid var(--hairline);
-  background: var(--bg-raised);
+  background: var(--bg-side);
   color: var(--muted);
-  font: 12px/1 var(--font-mono);
+  font: 12px/1 var(--font-ui);
   white-space: nowrap;
 }
 
@@ -710,7 +722,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .status-bar .text-button {
   margin-left: 0;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .status-bar .text-button:hover {
