@@ -220,7 +220,9 @@ for (const name of BROWSERS) {
       await chrome.storage.local.set({
         savedPages: [{ url: "https://example.org/late", title: "late" }],
       });
-      await wait(2500);
+      // This tab is in the background, where timers only fire once a second. The write
+      // that follows a save (after 1.5 s) can come as late as 2.6 s.
+      await wait(4000);
     });
     const e = await p.ev(async () => ({ box: box(), d: await disk() }));
     check(
