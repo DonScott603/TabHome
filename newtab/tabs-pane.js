@@ -21,7 +21,7 @@
  *   themselves current.
  * - Saving a tab is a storage mutation. This module never touches the file.
  *
- * Spec: docs/build-plan.md §6 (Left pane).
+ * Spec: docs/build-plan.md §6 (Open tabs).
  */
 
 import { openFolderPicker } from "./bookmarks-pane.js";

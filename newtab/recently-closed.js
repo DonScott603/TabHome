@@ -13,7 +13,7 @@
  * - Whether the list is collapsed is kept per browser, as `recentlyClosedCollapsed` in
  *   `chrome.storage.local`.
  *
- * Spec: docs/build-plan.md §7 (Phase 6).
+ * Spec: docs/build-plan.md §6 (Recently closed).
  */
 
 import {

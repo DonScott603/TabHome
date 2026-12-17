@@ -12,7 +12,7 @@
  * - Keys typed into any other field are left alone.
  * - Holds no data and draws nothing; it only moves focus and clicks what is there.
  *
- * Spec: docs/build-plan.md §7 (Phase 4).
+ * Spec: docs/build-plan.md §6 (Keyboard).
  */
 
 const ROW_KINDS = [".tab-row", ".bookmark-row", ".closed-row"]; // in the order Enter tries them

@@ -14,7 +14,7 @@
  * - Dragging is worked out by reorder.js; the resulting move is a mutation like any other.
  * - UI text says "folder"; the data model calls the same thing a "group".
  *
- * Spec: docs/build-plan.md §6 (Right pane).
+ * Spec: docs/build-plan.md §6 (Bookmarks).
  */
 
 import { addImported, readBrowserBookmarks, selectNew } from "./browser-import.js";

@@ -217,58 +217,122 @@ If no file is linked, everything works storage-only and the status bar shows
 
 ## 6. UI
 
-Two-column CSS grid (roughly 40 / 60), full-height, with a slim status bar pinned to
-the bottom spanning both columns.
+A sidebar of open tabs on the left, bookmarks on the right, and a slim status bar under
+both. CSS grid: the sidebar is 320 px wide (240 px in windows under 760 px), bookmarks
+take the rest. Each side scrolls on its own; the page never does.
 
-**Left — Tabs.** Tabs grouped by window ("Window 1 · 14 tabs"), each row: favicon,
-title, hostname in a muted mono face. Row click activates the tab (`chrome.tabs.update`
-+ `chrome.windows.update({focused:true})`); hover reveals close (×) and save (＋, sends
-the tab to a folder via a small popover: space → folder). Rows whose normalized URL
-appears more than once get a `×2` badge; a header control "Close duplicates" keeps the
-oldest of each set, where a set is tabs whose *full* URLs match exactly, `#` part
-included (Gmail and similar sites keep the open view there, so a badge alone is not
-grounds for closing a tab). The pane re-renders from `chrome.tabs` events (`onCreated`,
-`onRemoved`, `onUpdated`, `onMoved`, `onActivated`) with a ~100 ms debounce.
+**Sidebar — search.** A rounded search box on top filters both sides as you type: tabs,
+recently closed tabs, and the bookmarks of the active space, or of every space with "All
+spaces" on. That checkbox is shown at the right end of the space bar but belongs to the
+search box in the markup, so it is one Tab away from it.
 
-**Right — Bookmarks (the TabMe-style part).**
-- A horizontal row of **space tabs** across the top (Bookmarks · EIX · Financial
-  Planning · Practice · Automation · Personal · Other, plus a `+`). The active space
-  persists per browser in `activeSpaceId`. Inline rename and delete via a small
-  context affordance on the tab; reorder by drag in Phase 4.
-- The active space's **folders** lay out in a responsive multi-column grid
-  (`grid-template-columns: repeat(auto-fill, minmax(280px, 1fr))`), each folder a
-  section headed by its name with its `color` as a restrained accent — a 3 px left
-  rule and a tinted title, not a filled pastel card; the quiet dark ground stays.
-  Folders support collapse, inline rename, delete (with tombstones), "New folder".
-- **Bookmarks** inside a folder are favicon + title rows that open in a new tab, with
-  hover affordances for edit, move (same space→folder popover), delete. The Practice
-  space (9 folders, ~96 bookmarks) is the density benchmark: rows stay 28–32 px,
-  long titles ellipsize, nothing wraps to two lines.
-- Empty states: no file linked → invite linking; empty space → invite first folder;
-  empty folder → "Save a tab here" hint.
+**Sidebar — open tabs.** Under "Open tabs", tabs are grouped by window: "Window 1" in
+bold, a "this window" label on the one the page is in, and the number of tabs ("3 of 14
+tabs" while filtering). Each row has the favicon, title and hostname, the last small and
+muted; it is what tells tabs with the same title apart. On hover, or with the keyboard in
+the row, save (＋, opens the space → folder popover) and close (×) take the hostname's
+place. A click activates the tab (`chrome.tabs.update` +
+`chrome.windows.update({focused:true})`). The active tab of each window has a blue tint
+and a 3 px blue left edge.
 
-**Status bar.** One quiet line, the only place sync is visible: linked filename,
-last sync time, and browser identity — e.g. `tabhome-bookmarks.json · synced 18:42 ·
-Brave`, or the reconnect / link / flag messages from §4–5. Detect the browser via
-`navigator.brave?.isBrave` then UA hints for Edge (`Edg/`), else Chrome.
+Rows whose normalized URL appears more than once get a `×2` pill. "Close duplicates" in
+the header shows how many tabs it would close and keeps the oldest of each set, where a
+set is tabs whose *full* URLs match exactly, `#` part included (Gmail and similar sites
+keep the open view there, so a pill alone is not grounds for closing a tab). The pane
+re-renders from `chrome.tabs` events with a ~100 ms debounce.
+
+**Sidebar — recently closed.** At the end of the same list, collapsible: the last 10
+closed tabs, newest first, each with favicon, title and how long ago ("now", "2m", "1h",
+"3d"). A click reopens the tab where it was, with its history (`chrome.sessions.restore`).
+A closed window is listed as its tabs. A search looks through everything the browser still
+remembers, shows matches even when the list is collapsed, and hides the section when there
+are none. Nothing about closed tabs is stored, apart from whether the list is collapsed
+(`recentlyClosedCollapsed`, per browser).
+
+**Bookmarks.**
+- **Space bar.** The spaces across the top, the active one in blue with a 2 px underline.
+  Names that don't fit scroll sideways, also with a plain mouse wheel, and fade out on the
+  right. `+` and "All spaces" stay at the right end. The active space persists per browser
+  in `activeSpaceId`. Its ⋯ menu has rename, import and delete; spaces reorder by dragging.
+- **Folders** are cards in a responsive grid (`repeat(auto-fill, minmax(280px, 1fr))`).
+  Each has a header bar filled with the folder's own color, the same in both themes, with
+  title and count. The title is dark (`#1f2328`), or white where that stands out more;
+  `inkOn` in `util.js` works it out. A folder with no color gets a neutral gray bar, and
+  the Inbox, unless it was given a color, a dashed outline. The collapse arrow and the ⋯
+  menu (rename, color, delete) show on hover; a collapsed folder always shows its arrow, or
+  it would look like an empty one. Folders reorder by dragging the header.
+- **Bookmark rows** are favicon + title and open in a new tab. On hover: ⋯ (edit, move to
+  another folder) and × (delete, at once). Long titles end in an ellipsis; nothing wraps.
+  The Practice space (9 folders, ~96 bookmarks) is the density benchmark.
+- **New folder** is a dashed card at the end of the grid and a button in a small floating
+  bar at the bottom center, next to **Import**. The bar hides during a drag, and rows
+  scrolled into view stay clear of it.
+- **Empty states** are centered, with a button for the next step: no file linked → link it
+  or start a space; no spaces; no folders in this space; no matches → search all spaces. An
+  empty folder says "Save a tab here with its + button."
+
+**Status bar.** One quiet line, the only place sync is visible: linked filename, last sync
+time and browser, e.g. `tabhome-bookmarks.json · synced 18:42 · Brave`, or the reconnect /
+link / flag messages from §4–5 with their buttons. A dot goes with the text: green for
+synced, amber for something to do (not linked, disconnected, file access off), red for an
+error. A message that covers the sync text for a few seconds brings its own dot: red if
+something failed, otherwise none. The whole text is also the tooltip. The browser is
+detected with `navigator.brave`, then `Edg/` in the user agent, else Chrome.
+
+**Density.** A button at the right end of the status bar switches between Roomy (the
+default) and Compact. It is kept per browser (`compact` in `chrome.storage.local`), sets a
+class on `<body>`, and is read before the panes are drawn so the page doesn't jump.
+
+**Keyboard.** `/` goes to the search box. Enter opens the first match: an open tab, or else
+a bookmark, or else a recently closed tab; Down moves to it; Escape clears the search.
+Arrow keys move between rows the way they look on screen, across both sides and into the
+recently closed list. `x` closes the focused tab and stays among the open ones.
 
 ### Design direction
 
-This page opens dozens of times a day in three browsers — it should feel like a quiet
-instrument panel, not a website. Dark, warm graphite ground (not pure black), a single
-restrained accent used only for interactive states and the duplicate badge, generous
-row density, no cards, no shadows, hairline separators. The folder colors from the
-data are the only polychrome element; keep them to thin rules and title tints so the
-TabMe organization reads without the TabMe pastel wash. Type: system UI stack for
-titles, a monospace stack (`ui-monospace, "Cascadia Code", Consolas`) for hostnames,
-counts, and the status bar — the mono elements are the personality. The status bar is
-the signature element: it should read like a well-behaved daemon reporting in. Respect
-`prefers-reduced-motion`; keyboard focus always visible. Support
-`prefers-color-scheme: light` with the same structure on a warm paper ground.
+This page opens dozens of times a day in three browsers: light, airy and quick to scan.
+White ground, a very light gray sidebar, hairlines instead of boxes, and shadows only on
+what floats (popovers and the floating bar). One blue does all the interactive work. The
+folder colors are the only other color, and they are used boldly, as solid header bars,
+because they are how folders are found. The dark theme follows the computer's setting and
+has the same structure; its folder bars keep their color, so the cards read as the same
+objects at night.
 
-Suggested tokens (tune freely): `--bg #1b1d22`, `--bg-raised #22252c`,
-`--text #d6d9de`, `--muted #8a8f99`, `--hairline #2e323a`, `--accent #d9a441`
-(amber — reads as "indicator lamp," works in both themes).
+Type is the system UI font throughout (Segoe UI on Windows). No fonts, images or anything
+else come from the network. There are no animations, so nothing has to be switched off for
+`prefers-reduced-motion`; keep it that way or respect the setting. Keyboard focus is
+always visible. All text meets WCAG AA (4.5 : 1) in both themes and in every hover and menu
+state, which `tests/contrast.mjs` measures.
+
+The values are the variables at the top of `newtab.css`; nothing below them should need a
+color of its own.
+
+| | Light | Dark | Used for |
+|---|---|---|---|
+| `--bg` | `#ffffff` | `#1c1e23` | main area |
+| `--bg-side` | `#f6f7f9` | `#16181c` | sidebar, status bar |
+| `--bg-raised` | `#ffffff` | `#24272e` | popovers, floating bar, search box |
+| `--bg-hover` | `#e8ecf2` | `#2d313a` | hovered rows and buttons |
+| `--bg-selected` | `#e3ebfd` | `#26355a` | active tab, pills |
+| `--text` | `#1f2328` | `#e4e6ea` | |
+| `--muted` | `#62676f` | `#a0a5ae` | hostnames, counts, hints |
+| `--hairline` | `#e5e7eb` | `#343943` | separators, borders |
+| `--accent` | `#2f6fed` | `#7aa5ff` | lines, focus rings |
+| `--accent-text` | `#2563d9` | `#7aa5ff` | blue text and icons; `#2f6fed` is too faint for text on gray |
+| `--folder-neutral` | `#eceef2` | `#30343c` | header of a folder with no color |
+| `--ok`, `--attention`, `--error` | `#1f8a56`, `#b97a00`, `#d13b3b` | `#4cc38a`, `#e5a83b`, `#f07070` | status dot |
+
+| | Roomy | Compact |
+|---|---|---|
+| Tab and bookmark rows (`--row`) | 32 px | 28 px |
+| Row text (`--font-size`) | 14 px | 13 px |
+| Space names, folder titles (`--title-size`) | 16 px | 14 px |
+| Folder header bar (`--folder-bar`) | 36 px | 30 px |
+| Space between folders (`--gap`) | 36 px | 28 px |
+
+The toolbar button's badge uses the same blue for saved and red for failed. The icon is a
+blue house with a list of tabs inside, on a pale blue tile; the drawings are
+`tools/icon.svg` and, for 16 px, `tools/icon-16.svg`.
 
 ---
 
@@ -360,6 +424,9 @@ shows the bookmark and it reaches the file.
 
 ### Phase 6 — Page design refresh
 
+Done 2026-12-17. §6 describes the result, and wins where this section differs: some
+values below were adjusted while building. What follows is the plan it was built from.
+
 Move the page from the dense, dark "instrument panel" look to a light, airy one:
 a sidebar of open tabs on the left, bookmark folders as cards with bold colored
 header bars on the right, larger type, more space. Scott picked this direction on
@@ -373,8 +440,7 @@ below.
 Scope is the look, plus one new feature (Recently closed, step 6). No change to the
 data model, sync, file access or merge rules, and no change to what any existing
 control does. When this phase is done, rewrite §6 (UI and Design direction) to
-describe the new look so it stays the single source for it. Until then, where §6
-and this phase disagree, this phase wins.
+describe the new look so it stays the single source for it.
 
 Phase 6 comes before Phase 7 because the store listing needs final screenshots and a
 real icon, and both should show the refreshed page.
@@ -481,21 +547,15 @@ that would be its own phase with a schema change), sharing, and a second search 
     changed them (class names, row heights, the moved search box), add a test for
     Recently closed, run `node tests/run.mjs`, then rewrite §6.
 
-**Choices for Scott** (the mockup has switches for the first three; build the
-recommended option unless he picks another)
+**Choices** (Scott, 2026-12-17)
 
-- Folder header style: solid color bar (recommended), soft gradient, or keep today's
-  thin line.
-- Web addresses in the tab list: show them small and muted (recommended; they tell
-  same-titled tabs apart, like the Power Automate rows), show only on hover, or
-  hide.
-- Density: Roomy by default with a Compact setting (recommended), Roomy only, or
-  Compact only.
-- Dark theme: keep it, following the computer's setting, with the new structure
-  (recommended); or light only.
-- Recently closed: add it with the `sessions` permission (recommended), or leave it
-  out and keep the permission list as it is.
-- Icon: any idea for the mark, or should options be proposed?
+- Folder header style: solid color bar, over a soft gradient or the old thin line.
+- Web addresses in the tab list: shown small and muted, over only on hover or hidden.
+- Density: Roomy by default with a Compact setting.
+- Dark theme: kept, following the computer's setting, with the new structure.
+- Recently closed: added, with the `sessions` permission.
+- Blue for text: `#2563d9`, because `#2f6fed` is too faint for small text on gray.
+- Icon: a house with a list of tabs inside, picked from three drawn options.
 
 Accept when: Scott has signed off on the choices above and §6 reflects them; the
 page matches the agreed look in Chrome, Edge and Brave in light and dark; the
@@ -556,6 +616,7 @@ complete any trader / non-trader declaration the dashboard asks for.
   - `bookmarks`: one-time import of the browser's existing bookmarks, only when the
     user clicks Import.
   - `contextMenus`: adds the "Save to TabHome" right-click item.
+  - `sessions`: shows and reopens recently closed tabs in the sidebar.
   - The `chrome_url_overrides` new-tab override is the product itself.
 - Remote code: "No, I am not using remote code." Everything ships in the package.
 - Data usage: TabHome sends nothing anywhere: no network requests, no analytics, no
@@ -563,8 +624,8 @@ complete any trader / non-trader declaration the dashboard asks for.
   read tab URLs and titles locally. Tick the three certifications (no selling, no
   unrelated use, no creditworthiness use).
 - Privacy policy: add `PRIVACY.md` to the repo and link to it on GitHub (the repo is
-  public). It states plainly: what TabHome reads (open tabs, bookmarks, the file the
-  user links), where it keeps it (`chrome.storage.local` and the user's chosen file),
+  public). It states plainly: what TabHome reads (open and recently closed tabs,
+  bookmarks, the file the user links), where it keeps it (`chrome.storage.local` and the user's chosen file),
   that nothing leaves the device, that there are no analytics or third parties, and
   who to contact. The policy, the data-usage answers and the listing text must agree.
 
