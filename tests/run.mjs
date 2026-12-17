@@ -17,6 +17,7 @@ const TESTS = [
   "sync",
   "filter-drag-import",
   "layout",
+  "contrast",
   "save-button",
 ];
 const LONGEST = 10 * 60 * 1000;
