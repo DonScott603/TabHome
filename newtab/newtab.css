@@ -28,7 +28,9 @@
 
   /* Density. A compact page changes these and nothing else. */
   --font-size: 14px;
+  --title-size: 16px; /* spaces, folders */
   --row: 32px;
+  --folder-bar: 36px;
   --gap: 36px;
 
   /* Folder colors are pastels, too pale for a thin line on white. `l` is the color's own. */
@@ -64,6 +66,14 @@
 
 [hidden] {
   display: none !important;
+}
+
+.compact {
+  --font-size: 13px;
+  --title-size: 14px;
+  --row: 28px;
+  --folder-bar: 30px;
+  --gap: 28px;
 }
 
 body {
@@ -624,7 +634,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   border: 0;
   background: none;
   color: var(--muted);
-  font: 16px/1.4 var(--font-ui);
+  font: var(--title-size)/1.4 var(--font-ui);
   cursor: pointer;
 }
 
@@ -665,7 +675,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
 .folder-header {
   display: flex;
   align-items: center;
-  height: 36px;
+  height: var(--folder-bar);
   padding-right: 4px;
   border-radius: 8px;
   background: var(--folder-color, var(--folder-neutral));
@@ -695,13 +705,13 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 36px;
+  height: var(--folder-bar);
   padding: 0 8px 0 12px;
   border: 0;
   border-radius: 8px;
   background: none;
   color: inherit;
-  font: 600 16px/1.4 var(--font-ui);
+  font: 600 var(--title-size)/1.4 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -766,7 +776,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
 }
 
 .new-folder-card {
-  height: 36px;
+  height: var(--folder-bar);
   border: 1.5px dashed var(--hairline);
   border-radius: 8px;
   background: none;
@@ -1075,6 +1085,11 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
 
 .status-bar .text-button:hover {
   text-decoration: underline;
+}
+
+#density {
+  margin: 0 -8px 0 auto;
+  color: var(--muted);
 }
 
 /* Narrow windows */

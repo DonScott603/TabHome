@@ -31,7 +31,7 @@ check(
     await nf.ev(() => ({
       text: document.querySelector("#status").textContent,
       dot: document.querySelector("#status").dataset.dot,
-      n: document.querySelectorAll(".status-bar button:not([hidden])").length,
+      n: document.querySelectorAll(".status-bar button:not([hidden], #density)").length,
     })),
   ) ===
     JSON.stringify({

@@ -13,6 +13,8 @@
  *   reconnect / link / flag message. Nothing else on the page reports sync state. Its dot
  *   goes with the text beside it: green for synced, amber for something to do, red for an
  *   error, none for anything else.
+ * - Owns the Roomy / Compact setting: `compact` in `chrome.storage.local`, so per browser,
+ *   and a class on `<body>`. The sizes are in newtab.css.
  * - Boot never calls `requestPermission`; that needs a user gesture, so it happens only
  *   from the Reconnect button and when a file is picked.
  * - Holds no data logic and no pane markup.
@@ -105,6 +107,23 @@ reconnectButton.addEventListener("click", () => attempt("Couldn't reconnect the 
 linkButton.addEventListener("click", () => attempt("Couldn't link that file", linkExistingFile));
 newFileButton.addEventListener("click", () => attempt("Couldn't create the file", linkNewFile));
 
+/* Density */
+
+const densityButton = document.querySelector("#density");
+
+function showDensity(compact = false) {
+  document.body.classList.toggle("compact", compact);
+  setText(densityButton, compact ? "Roomy view" : "Compact view"); // what a click gives
+}
+
+densityButton.addEventListener("click", () => attempt("Couldn't change the view", () =>
+  chrome.storage.local.set({ compact: !document.body.classList.contains("compact") })));
+
+// Before the panes, so the first rows drawn already have the right size.
+await attempt("Couldn't read the view setting", async () => {
+  showDensity((await chrome.storage.local.get("compact")).compact);
+});
+
 /* Panes */
 
 const tabsPane = initTabsPane(document.querySelector("#tabs-pane"), { attempt, notify });
@@ -119,6 +138,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const changed = (...keys) => keys.some((key) => key in changes);
   if (changed("data", "activeSpaceId", "collapsedGroupIds", "fileLinked")) bookmarksPane.render();
   if (changed("fileLinked", "lastSyncAt", "lastError")) renderStatus();
+  if (changed("compact")) showDensity(changes.compact.newValue);
   if (changes.savedPages?.newValue) syncNow();
 });
 
