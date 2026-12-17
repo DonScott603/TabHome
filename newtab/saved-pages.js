@@ -17,7 +17,7 @@
 import { addItem, listItems } from "./schema.js";
 
 const LOCK = "tabhome-saved-pages";
-const INBOX = "Inbox";
+export const INBOX = "Inbox";
 
 /** @param {{ url: string, title: string }} page */
 export function queuePage(page) {

@@ -1,7 +1,7 @@
 # Tests
 
 ```
-node tests/run.mjs                 # everything, about 10 minutes
+node tests/run.mjs                 # everything, about 13 minutes
 node tests/run.mjs data            # the data rules only, a few seconds, no browser
 node tests/run.mjs sync tabs       # any of the names below
 ```
@@ -18,11 +18,14 @@ library: 7 spaces, 31 folders, 288 bookmarks.
 | --- | --- |
 | `data` | Merging, deleting, ordering and filing, including three simulated browsers making random changes |
 | `tabs` | The left pane: live list, duplicate badges, closing and switching |
+| `recently-closed` | The closed tabs under the open ones: order, reopening, searching, keyboard |
 | `bookmarks` | The right pane: adding, renaming, moving and deleting spaces, folders and bookmarks |
 | `file-writes` | The browser's own file writing, new files, and a write that fails |
 | `sync` | Three browsers sharing one file: stale pages, lost permission, a missing or damaged file, all writing at once |
 | `filter-drag-import` | Filter, keyboard, drag and drop, importing the browser's bookmarks |
-| `layout` | Narrow windows, renaming with the mouse, a 3,000-bookmark import |
+| `settings` | The settings panel, by keyboard and mouse: the view, and linking, changing and reconnecting the file |
+| `layout` | Narrow windows, the compact view, renaming with the mouse, a 3,000-bookmark import |
+| `contrast` | Text contrast in both themes, measured in every state of the page (Chrome only) |
 | `save-button` | The toolbar button and the right-click menu item, with no TabHome page open |
 
 A line starting `FAIL` is a check that didn't hold, with what was found instead. `ERROR`

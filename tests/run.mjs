@@ -11,11 +11,14 @@ import { basename, join } from "node:path";
 const TESTS = [
   "data",
   "tabs",
+  "recently-closed",
   "bookmarks",
   "file-writes",
   "sync",
   "filter-drag-import",
+  "settings",
   "layout",
+  "contrast",
   "save-button",
 ];
 const LONGEST = 10 * 60 * 1000;

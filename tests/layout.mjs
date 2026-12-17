@@ -1,4 +1,4 @@
-/** Narrow windows, selecting text inside a draggable heading, and a very large import. */
+/** Narrow windows, the compact view, renaming with the mouse, and a very large import. */
 
 import { checkQuiet, launch, sleep } from "./lib/browser.mjs";
 import { check, finish } from "./lib/check.mjs";
@@ -55,6 +55,56 @@ check(
 );
 
 await p.ev(() => document.activeElement.blur());
+
+const sizes = (page) =>
+  page.ev(() => {
+    const heights = (s) => [
+      ...new Set([...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().height)),
+    ];
+    const titles = [...document.querySelectorAll(".bookmark-title")];
+    const pane = document.querySelector("#bookmarks-pane .pane-body");
+    return {
+      rows: heights(".bookmark-row, .tab-row").join(),
+      n: titles.length,
+      type: getComputedStyle(titles[0]).fontSize,
+      lines: Math.max(...titles.map((t) => Math.round(t.clientHeight / parseFloat(getComputedStyle(t).lineHeight)))),
+      sideways: pane.scrollWidth > pane.clientWidth,
+      view: document.querySelector("#settings input:checked").value,
+    };
+  });
+const ROOMY = { rows: "32", n: 96, type: "14px", lines: 1, sideways: false, view: "roomy" };
+const COMPACT = { rows: "28", n: 96, type: "13px", lines: 1, sideways: false, view: "compact" };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const other = await b.open(b.newtab, { record: false });
+const roomy = await sizes(p);
+await p.ev(() => document.querySelector("#settings [value=compact]").click());
+await sleep(300);
+const compact = await sizes(p);
+check("Compact view: 96 rows of 28 px and 13 px type, one line each", same(roomy, ROOMY) && same(compact, COMPACT), {
+  roomy,
+  compact,
+});
+check("another open page follows", same(await sizes(other), COMPACT));
+
+await other.send("Page.enable");
+await other.send("Page.addScriptToEvaluateOnNewDocument", {
+  source: `new MutationObserver((_, o) => { const r = document.querySelector(".tab-row"); if (r) { window.__first = r.getBoundingClientRect().height; o.disconnect(); } }).observe(document, { childList: true, subtree: true });`,
+});
+const firsts = [];
+for (let i = 0; i < 5; i++) {
+  await other.send("Page.reload");
+  await sleep(600);
+  firsts.push(await other.ev(() => window.__first));
+}
+check("a new page opens compact, with no jump", firsts.every((h) => h === 28), firsts);
+await p.screenshot("layout-compact");
+await b.send("Target.closeTarget", { targetId: other.targetId });
+
+await p.ev(() => document.querySelector("#settings [value=roomy]").click());
+await sleep(300);
+check("and back to roomy", same(await sizes(p), ROOMY));
+
 for (const w of [720, 500]) {
   await p.send("Emulation.setDeviceMetricsOverride", {
     width: w,
@@ -71,9 +121,17 @@ for (const w of [720, 500]) {
       return e.scrollWidth <= e.clientWidth;
     })(),
   }));
-  check(`${w} px wide: page doesn't scroll sideways`, s.page && s.filter > 150, s);
+  check(`${w} px wide: nothing scrolls sideways`, s.page && s.pane && s.filter > 150, s);
 
   await p.screenshot(`layout-${w}px`);
+
+  const panel = await p.ev(() => {
+    document.querySelector("#open-settings").click();
+    const r = document.querySelector("#settings").getBoundingClientRect();
+    document.querySelector("#settings").hidePopover();
+    return [r.left, innerWidth - r.right, r.top, innerHeight - r.bottom].map(Math.round);
+  });
+  check(`${w} px wide: the settings panel fits`, panel.every((gap) => gap >= 0), panel);
 }
 await p.send("Emulation.clearDeviceMetricsOverride");
 const big = await p.ev(async () => {

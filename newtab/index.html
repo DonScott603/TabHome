@@ -3,38 +3,53 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark light">
+    <meta name="color-scheme" content="light dark">
     <title>TabHome</title>
     <link rel="icon" href="../icons/icon16.png" sizes="16x16">
+    <link rel="icon" href="../icons/icon32.png" sizes="32x32">
     <link rel="icon" href="../icons/icon48.png" sizes="48x48">
     <link rel="stylesheet" href="newtab.css">
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <search class="filter-bar">
-      <label for="filter" title="Press / to filter">/</label>
-      <input id="filter" type="search" placeholder="Filter tabs and bookmarks" aria-label="Filter tabs and bookmarks" autocomplete="off" spellcheck="false">
-      <label class="all-spaces"><input id="all-spaces" type="checkbox"> All spaces</label>
-    </search>
+    <div class="sidebar">
+      <search class="search-box">
+        <label for="filter" title="Press / to search">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+        </label>
+        <input id="filter" type="search" placeholder="Search tabs and bookmarks" aria-label="Search tabs and bookmarks" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </search>
 
-    <main class="panes">
       <section id="tabs-pane" class="pane" aria-labelledby="tabs-heading">
         <header class="pane-header">
-          <h1 id="tabs-heading">Tabs</h1>
-          <button id="close-duplicates" class="text-button" type="button" hidden>Close duplicates</button>
+          <h1 id="tabs-heading">Open tabs</h1>
+          <button id="close-duplicates" class="text-button" type="button" title="Close extra copies of tabs with exactly the same address" hidden>Close duplicates <span class="pill"></span></button>
         </header>
         <div class="pane-body"></div>
       </section>
+    </div>
 
-      <section id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
-        <header class="pane-header">
-          <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
-          <nav class="space-bar" aria-label="Spaces"></nav>
-          <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
-          <button id="new-folder" class="text-button" type="button" hidden>New folder</button>
-        </header>
-        <div class="pane-body"></div>
-      </section>
+    <main id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
+      <header class="pane-header">
+        <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
+        <nav class="space-bar" aria-label="Spaces"></nav>
+        <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
+        <button id="open-settings" class="icon-button" type="button" popovertarget="settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M6.85 3.03 6.98 1.18 9.02 1.18 9.15 3.03 10.7 3.67 12.1 2.45 13.55 3.9 12.33 5.3 12.97 6.85 14.82 6.98 14.82 9.02 12.97 9.15 12.33 10.7 13.55 12.1 12.1 13.55 10.7 12.33 9.15 12.97 9.02 14.82 6.98 14.82 6.85 12.97 5.3 12.33 3.9 13.55 2.45 12.1 3.67 10.7 3.03 9.15 1.18 9.02 1.18 6.98 3.03 6.85 3.67 5.3 2.45 3.9 3.9 2.45 5.3 3.67Z"/><circle cx="8" cy="8" r="2.2"/></svg>
+        </button>
+      </header>
+      <div class="floating-bar" hidden>
+        <button id="new-folder" type="button">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 8V5.5a1 1 0 0 0-1-1H8L6.5 3H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5M12 10v5M9.5 12.5h5"/></svg>
+          New folder
+        </button>
+        <button id="import-bookmarks" type="button" title="Copy this browser's own bookmarks into this space">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg>
+          Import
+        </button>
+      </div>
+      <div class="pane-body"></div>
     </main>
 
     <footer class="status-bar">
@@ -45,5 +60,22 @@
     </footer>
 
     <div id="popover" popover></div>
+
+    <!-- One fieldset per setting. settings.js makes them work. -->
+    <div id="settings" role="dialog" aria-labelledby="settings-heading" popover>
+      <h2 id="settings-heading">Settings</h2>
+      <fieldset id="view-setting" class="setting">
+        <legend>View</legend>
+        <label><input type="radio" name="view" value="roomy"> Roomy</label>
+        <label><input type="radio" name="view" value="compact"> Compact</label>
+      </fieldset>
+      <fieldset id="file-setting" class="setting">
+        <legend>Linked file</legend>
+        <p class="linked-file"></p>
+        <button class="change-file text-button" type="button">Change file</button>
+        <button class="reconnect-file text-button" type="button">Reconnect file</button>
+        <p class="change-hint empty">The bookmarks here are merged into the file you pick.</p>
+      </fieldset>
+    </div>
   </body>
 </html>

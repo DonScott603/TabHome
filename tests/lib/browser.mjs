@@ -4,7 +4,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
@@ -53,6 +53,12 @@ export async function launch(name, { fileAccess = true } = {}) {
     "--window-size=1440,900",
   ];
   if (name === "brave" && fileAccess) flags.push("--enable-features=FileSystemAccessAPI");
+  if (name === "brave") {
+    // Or it asks before closing a window with several tabs, and no one is there to answer.
+    mkdirSync(join(profile, "Default"));
+    const preferences = { brave: { enable_window_closing_confirm: false } };
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify(preferences));
+  }
 
   const connect = name === "chrome" ? connectByPipe : connectByPort;
   const events = [];

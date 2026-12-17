@@ -10,9 +10,11 @@
  * - Owns the filter box and tells both panes what to show. Keys are handled in
  *   keyboard.js.
  * - Renders the status bar: linked filename, last sync time, browser name, and any
- *   reconnect / link / flag message. Nothing else on the page reports sync state.
+ *   reconnect / link / flag message. Nothing else on the page reports sync state, except
+ *   that the settings panel repeats the text. The dot goes with the text beside it: green
+ *   for synced, amber for something to do, red for an error, none for anything else.
  * - Boot never calls `requestPermission`; that needs a user gesture, so it happens only
- *   from the Reconnect button and when a file is picked.
+ *   from a Reconnect button and when a file is picked.
  * - Holds no data logic and no pane markup.
  *
  * Spec: docs/build-plan.md §4-6.
@@ -20,6 +22,7 @@
 
 import { initBookmarksPane } from "./bookmarks-pane.js";
 import { initKeyboard } from "./keyboard.js";
+import { initSettings } from "./settings.js";
 import { linkExistingFile, linkNewFile, pull, pullSoon, reconnectFile, syncStatus } from "./sync.js";
 import { initTabsPane } from "./tabs-pane.js";
 import { browserName, setText, toWords } from "./util.js";
@@ -33,20 +36,27 @@ const reconnectButton = document.querySelector("#reconnect-file");
 const linkButton = document.querySelector("#link-file");
 const newFileButton = document.querySelector("#new-file");
 
-let syncText = "";
-let message = ""; // covers the sync text while it lasts
+let syncLine = { text: "", dot: "" };
+let message = null; // covers the sync line while it lasts
 let messageTimer;
 let latestStatusRender = 0;
 
+function showStatus() {
+  const { text, dot } = message ?? syncLine;
+  setText(status, text);
+  status.title = text; // a narrow window cuts it off
+  status.dataset.dot = dot;
+}
+
 /** Shows a message in the status bar for a few seconds. */
-function notify(text) {
+function notify(text, dot = "") {
   clearTimeout(messageTimer);
-  message = text;
+  message = { text, dot };
   messageTimer = setTimeout(() => {
-    message = "";
-    setText(status, syncText);
+    message = null;
+    showStatus();
   }, MESSAGE_VISIBLE_MS);
-  setText(status, message);
+  showStatus();
 }
 
 /** Runs an action, reporting a failure in the status bar instead of throwing. */
@@ -54,7 +64,7 @@ async function attempt(failure, action) {
   try {
     await action();
   } catch (error) {
-    notify(`${failure}: ${error.message}`);
+    notify(`${failure}: ${error.message}`, "error");
   }
 }
 
@@ -62,8 +72,9 @@ const renderStatus = () => attempt("Couldn't check the linked file", async () =>
   const thisRender = ++latestStatusRender;
   const sync = await syncStatus();
   if (thisRender !== latestStatusRender) return; // a newer one has started
-  syncText = describeSync(sync);
-  setText(status, message || syncText);
+  syncLine = describeSync(sync);
+  showStatus();
+  settings.showFile(sync.state, syncLine.text);
   reconnectButton.hidden = sync.state !== "disconnected";
   linkButton.hidden = newFileButton.hidden = !["unlinked", "failed"].includes(sync.state);
 });
@@ -71,19 +82,22 @@ const renderStatus = () => attempt("Couldn't check the linked file", async () =>
 function describeSync({ state, fileName, lastSyncAt, lastError }) {
   switch (state) {
     case "unsupported":
-      return "File access is disabled in this browser — enable brave://flags/#file-system-access-api and restart.";
+      return attention("File access is disabled in this browser — enable brave://flags/#file-system-access-api and restart.");
     case "unlinked":
-      return "Not linked to a file — bookmarks live in this browser only.";
+      return attention("Not linked to a file — bookmarks live in this browser only.");
     case "disconnected":
-      return `${fileName} is disconnected — changes stay in this browser until you reconnect it.`;
+      return attention(`${fileName} is disconnected — changes stay in this browser until you reconnect it.`);
     case "failed":
-      return `${lastError.split("\n")[0]} — changes stay in this browser for now.`;
+      return { text: `${lastError.split("\n")[0]} — changes stay in this browser for now.`, dot: "error" };
     case "linked":
-      return [fileName, lastSyncAt && `synced ${clockTime(lastSyncAt)}`, browserName()]
-        .filter(Boolean)
-        .join(" · ");
+      return {
+        text: [fileName, lastSyncAt && `synced ${clockTime(lastSyncAt)}`, browserName()].filter(Boolean).join(" · "),
+        dot: lastSyncAt ? "ok" : "",
+      };
   }
 }
+
+const attention = (text) => ({ text, dot: "attention" });
 
 function clockTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -93,13 +107,16 @@ reconnectButton.addEventListener("click", () => attempt("Couldn't reconnect the 
 linkButton.addEventListener("click", () => attempt("Couldn't link that file", linkExistingFile));
 newFileButton.addEventListener("click", () => attempt("Couldn't create the file", linkNewFile));
 
+// Before the panes, so the first rows drawn already have the right size.
+const settings = await initSettings(document.querySelector("#settings"), { attempt });
+
 /* Panes */
 
 const tabsPane = initTabsPane(document.querySelector("#tabs-pane"), { attempt, notify });
 const bookmarksPane = initBookmarksPane(document.querySelector("#bookmarks-pane"), {
   attempt,
   notify,
-  searchAllSpaces,
+  clearFilter,
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -107,36 +124,28 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const changed = (...keys) => keys.some((key) => key in changes);
   if (changed("data", "activeSpaceId", "collapsedGroupIds", "fileLinked")) bookmarksPane.render();
   if (changed("fileLinked", "lastSyncAt", "lastError")) renderStatus();
+  if (changed("compact")) settings.showView(changes.compact.newValue);
   if (changes.savedPages?.newValue) syncNow();
 });
 
 /* Filter */
 
 const filterBox = document.querySelector("#filter");
-const allSpacesBox = document.querySelector("#all-spaces");
 let filterShown = Promise.resolve();
 
 function applyFilter() {
-  const filter = { words: toWords(filterBox.value), allSpaces: allSpacesBox.checked };
+  const filter = { words: toWords(filterBox.value) };
   filterShown = Promise.all([tabsPane.setFilter(filter), bookmarksPane.setFilter(filter)]);
 }
 
-function searchAllSpaces(on) {
-  if (allSpacesBox.checked === on) return;
-  allSpacesBox.checked = on;
+function clearFilter() {
+  if (!filterBox.value) return;
+  filterBox.value = "";
   applyFilter();
-  if (on) filterBox.focus();
 }
 
 filterBox.addEventListener("input", applyFilter);
-allSpacesBox.addEventListener("change", applyFilter);
-initKeyboard(filterBox, {
-  clearFilter() {
-    filterBox.value = "";
-    applyFilter();
-  },
-  filterShown: () => filterShown,
-});
+initKeyboard(filterBox, { clearFilter, filterShown: () => filterShown });
 
 /* Sync triggers */
 

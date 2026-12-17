@@ -1,37 +1,60 @@
-/* TabHome: quiet instrument panel. Design direction: docs/build-plan.md §6. */
+/* TabHome: light and roomy. Design direction: docs/build-plan.md §6. */
 
 :root {
-  color-scheme: dark light;
+  color-scheme: light dark;
 
-  --bg: #1b1d22;
-  --bg-raised: #22252c;
-  --text: #d6d9de;
-  --muted: #8a8f99;
-  --hairline: #2e323a;
-  --accent: #d9a441; /* interactive states and the duplicate badge only */
+  --bg: #ffffff;
+  --bg-side: #f6f7f9; /* sidebar, status bar */
+  --bg-raised: #ffffff; /* popovers */
+  --bg-hover: #e8ecf2;
+  --bg-selected: #e3ebfd;
+  --text: #1f2328;
+  --muted: #62676f;
+  --hairline: #e5e7eb;
+  --folder-neutral: #eceef2; /* header of a folder with no color */
+  --shadow: 0 4px 16px rgb(31 35 40 / 0.14);
+  --accent: #2f6fed; /* lines, outlines and fills */
+  --accent-text: #2563d9; /* the same blue for text and icons; reads on every ground above */
+  --ok: #1f8a56; /* these three only in the status bar's dot */
+  --attention: #b97a00;
+  --error: #d13b3b;
 
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
-  --gutter: 16px;
+  --gutter: 28px;
+  --sidebar-width: 320px;
+  --header-height: 52px;
 
-  /* Folder colors are pastels picked for neither theme, so their lightness is capped
-     where they are used. `l` is the color's own. */
-  --folder-text-lightness: max(l, 0.7);
-  --folder-rule-lightness: l;
+  /* Density. A compact page changes these and nothing else. */
+  --font-size: 14px;
+  --title-size: 16px; /* spaces, folders */
+  --row: 32px;
+  --folder-bar: 36px;
+  --gap: 36px;
+
+  /* For a folder's color as a thin line: most are too pale for one on white, and a dark
+     one is lost on a dark page. `l` is the color's own. */
+  --folder-rule-lightness: min(l, 0.75);
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #f7f4ed;
-    --bg-raised: #ece7dc;
-    --text: #2c2a26;
-    --muted: #676258;
-    --hairline: #d6d0c2;
-    --accent: #8a5a00;
-
-    --folder-text-lightness: min(l, 0.45);
-    --folder-rule-lightness: min(l, 0.75);
+    --bg: #1c1e23;
+    --bg-side: #16181c;
+    --bg-raised: #24272e;
+    --bg-hover: #2d313a;
+    --bg-selected: #26355a;
+    --text: #e4e6ea;
+    --muted: #a0a5ae;
+    --hairline: #343943;
+    --folder-neutral: #30343c;
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+    --accent: #7aa5ff;
+    --accent-text: #7aa5ff;
+    --ok: #4cc38a;
+    --attention: #e5a83b;
+    --error: #f07070;
+    --folder-rule-lightness: max(l, 0.5);
   }
 }
 
@@ -41,14 +64,26 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.compact {
+  --font-size: 13px;
+  --title-size: 14px;
+  --row: 28px;
+  --folder-bar: 30px;
+  --gap: 28px;
+}
+
 body {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / var(--sidebar-width) minmax(0, 1fr);
   height: 100vh;
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.4 var(--font-ui);
+  font: var(--font-size)/1.4 var(--font-ui);
 }
 
 :focus-visible {
@@ -56,18 +91,57 @@ body {
   outline-offset: -2px;
 }
 
-/* Filter bar. The mirror image of the status bar. */
+/* Sidebar: the search box above the open tabs */
 
-.filter-bar {
+.sidebar {
   display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--hairline);
+  background: var(--bg-side);
+}
+
+.sidebar .pane {
+  flex: 1;
+}
+
+.search-box {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--hairline);
+  height: 38px;
+  margin: 12px 12px 0;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
   background: var(--bg-raised);
   color: var(--muted);
-  font: 12px/1 var(--font-mono);
+}
+
+.search-box:has(#filter:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.search-box svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.search-box kbd {
+  padding: 0 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  font: 12px/18px var(--font-ui);
+}
+
+/* Typing brings up the field's own clear button there instead. */
+#filter:not(:placeholder-shown) ~ kbd {
+  display: none;
 }
 
 #filter {
@@ -79,10 +153,11 @@ body {
   background: none;
   color: var(--text);
   font: inherit;
+  text-overflow: ellipsis;
 }
 
 #filter:focus {
-  outline: none; /* the whole bar shows it instead */
+  outline: none; /* the whole box shows it instead */
 }
 
 #filter::placeholder {
@@ -94,41 +169,15 @@ body {
   cursor: pointer;
 }
 
-.filter-bar:has(#filter:focus) {
-  border-bottom-color: var(--accent);
-}
-
-.filter-bar:has(#filter:focus) label[for="filter"] {
-  color: var(--accent);
-}
-
-.all-spaces {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.all-spaces input {
-  margin: 0;
-  accent-color: var(--accent);
-}
-
 /* The match that Enter opens from the filter box. */
 body:has(#filter:focus:not(:placeholder-shown)) .window:first-child .tab-row:first-child,
-body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:first-child .bookmark-row:first-child {
+body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:first-child .bookmark-row:first-child,
+body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row)) .closed-row:first-child {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
 
 /* Panes */
-
-.panes {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  min-height: 0;
-}
 
 .pane {
   display: flex;
@@ -136,23 +185,87 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   min-height: 0;
 }
 
-.pane + .pane {
-  border-left: 1px solid var(--hairline);
-}
-
 .pane-header {
   display: flex;
   align-items: center;
   flex: none;
-  height: 40px;
+  height: var(--header-height);
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--hairline);
 }
 
-.pane-header h1 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+#bookmarks-pane {
+  position: relative; /* for the floating bar */
+}
+
+#bookmarks-pane .pane-header {
+  gap: 4px;
+}
+
+#open-settings {
+  display: grid;
+  place-items: center;
+}
+
+#open-settings svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.2;
+}
+
+/* Room at the end for the floating bar, also when a row is scrolled into view. The
+   scrollbar's own space makes up the rest on the right. */
+#bookmarks-pane .pane-body {
+  padding: 24px calc(var(--gutter) - 10px) 88px var(--gutter);
+  scroll-padding-bottom: 80px;
+}
+
+.floating-bar {
+  position: absolute;
+  z-index: 1;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  translate: -50%;
+}
+
+/* Out of the way of whatever is being dropped. */
+#bookmarks-pane:has([data-dragging]) .floating-bar {
+  visibility: hidden;
+}
+
+.floating-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.floating-bar button:hover {
+  background: var(--bg-hover);
+}
+
+.floating-bar svg {
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 /* Each pane scrolls on its own; the page never does. */
@@ -171,8 +284,25 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   color: var(--muted);
 }
 
-.empty-state .text-button {
-  margin: 4px 8px 0 -8px;
+/* In the place of the folders: a line on what is missing, and what to do about it. */
+.empty-state {
+  max-width: 380px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
+.empty-state .text-button,
+.setting .text-button {
+  margin: 16px 4px 0;
+  padding: 7px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--accent-text);
+}
+
+.empty-state .text-button:hover,
+.setting .text-button:hover {
+  background: var(--bg-hover);
 }
 
 .visually-hidden {
@@ -190,7 +320,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 6px;
   background: none;
   color: var(--muted);
   font: 16px/1 var(--font-ui);
@@ -198,7 +328,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .icon-button:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .text-button {
@@ -214,19 +344,84 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .text-button:hover {
-  color: var(--accent);
+  color: var(--accent-text);
+}
+
+.pill {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-selected);
+  color: var(--accent-text);
+  font: 600 11px/16px var(--font-ui);
+}
+
+.pill-quiet {
+  padding: 0 6px;
+  border: 1px solid var(--hairline);
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* Tabs */
+
+#tabs-pane {
+  --gutter: 20px;
+}
+
+#tabs-pane .pane-header {
+  flex-wrap: wrap; /* the button drops to its own line when the two don't fit */
+  height: auto;
+  min-height: 42px; /* the same with and without the button */
+  padding: 12px 12px 0 var(--gutter);
+  border: 0;
+}
+
+#tabs-pane h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* The scrollbar's own space makes up the rest on the right. */
+#tabs-pane .pane-body {
+  padding: 8px 10px 16px var(--gutter);
+}
+
+#close-duplicates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-size: 13px;
+}
+
+#close-duplicates:hover {
+  background: var(--bg-hover);
+}
 
 .window + .window {
   margin-top: 16px;
 }
 
 .window-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
+  font: 13px/20px var(--font-ui);
+  white-space: nowrap;
+}
+
+.window-name {
+  font-weight: 600;
+}
+
+.window-count {
+  overflow: hidden;
   color: var(--muted);
-  font: 12px/20px var(--font-mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
 }
 
 .tab-list {
@@ -235,20 +430,33 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   list-style: none;
 }
 
-.tab-row {
+.tab-row,
+.closed-row {
+  position: relative;
   display: flex;
-  height: 30px;
-  border-radius: 3px;
+  height: var(--row);
+  border-radius: 6px;
 }
 
 .tab-row:hover,
+.closed-row:hover {
+  background: var(--bg-hover);
+}
+
 .tab-row:has([aria-current]) {
+  background: var(--bg-selected);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+/* Otherwise it would be the same color as the row. */
+.tab-row:has([aria-current]) .pill {
   background: var(--bg-raised);
 }
 
-.tab-main {
+.tab-main,
+.closed-main {
   border: 0;
-  border-radius: 3px;
+  border-radius: 6px;
   background: none;
   color: inherit;
   font: inherit;
@@ -258,7 +466,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 4px 0 8px;
+  padding: 0 8px;
   text-align: left;
 }
 
@@ -271,7 +479,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   height: 16px;
   border-radius: 3px;
   color: var(--muted);
-  font: 600 11px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-ui);
 }
 
 .favicon:not(:has(img)) {
@@ -284,7 +492,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .tab-title,
-.tab-host {
+.tab-host,
+.closed-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -292,42 +501,111 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .badge {
   flex: none;
-  color: var(--accent);
-  font: 12px/1 var(--font-mono);
 }
 
-.tab-host {
+.tab-host,
+.closed-ago {
   flex: none;
   max-width: 40%;
   margin-left: auto;
   color: var(--muted);
-  font: 12px/1.4 var(--font-mono);
+  font: 12px/1.4 var(--font-ui);
 }
 
-/* Quiet until the row is hovered or holds keyboard focus. */
-.tab-row .icon-button,
+/* On hover, or with the keyboard in the row, they take the place of the host. */
+.tab-actions {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.tab-row:hover .tab-main,
+.tab-row:has(:focus-visible) .tab-main {
+  padding-right: 64px;
+}
+
+.tab-row:hover .tab-host,
+.tab-row:has(:focus-visible) .tab-host {
+  display: none;
+}
+
+/* Quiet until the row is hovered or holds keyboard focus. Unseen, they must not catch a
+   tap meant for what is under them. */
+.tab-actions,
 .folder-menu,
 .bookmark-actions {
   opacity: 0;
+  pointer-events: none;
 }
 
-.tab-row:hover .icon-button,
-.tab-row:has(:focus-visible) .icon-button,
+.tab-row:hover .tab-actions,
+.tab-row:has(:focus-visible) .tab-actions,
 .folder-header:hover .folder-menu,
 .folder-header:has(:focus-visible) .folder-menu,
 .bookmark-row:hover .bookmark-actions,
 .bookmark-row:has(:focus-visible) .bookmark-actions {
   opacity: 1;
+  pointer-events: auto;
+}
+
+/* Recently closed */
+
+.recently-closed {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.recently-closed h2 {
+  margin: 0 0 4px;
+  font: inherit;
+}
+
+.closed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: 600 15px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+
+.closed-toggle:disabled {
+  cursor: default;
+}
+
+.closed-toggle:disabled .closed-chevron {
+  display: none;
+}
+
+.closed-chevron {
+  width: 10px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Spaces */
 
+/* Names that don't fit scroll sideways and fade out on the right. The padding lets the last
+   one be scrolled clear of the fade. */
 .space-bar {
   display: flex;
+  flex: 1;
   height: 100%;
-  margin-left: -8px;
+  min-width: 0;
+  margin-left: -12px;
+  padding-right: 32px;
   overflow-x: auto;
+  scroll-padding-right: 32px;
   scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .space-tab {
@@ -344,17 +622,21 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .space-name {
   height: 100%;
-  padding: 2px 8px 0;
+  padding: 2px 12px 0;
   border: 0;
   background: none;
   color: var(--muted);
-  font: inherit;
+  font: var(--title-size)/1.4 var(--font-ui);
   cursor: pointer;
 }
 
-.space-name:hover,
-.space-name[aria-current] {
+.space-name:hover {
   color: var(--text);
+}
+
+.space-name[aria-current] {
+  padding-right: 2px;
+  color: var(--accent-text);
 }
 
 .space-name:not([aria-current]) ~ .space-menu {
@@ -365,28 +647,40 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .folder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   align-items: start;
-  gap: 20px 24px;
+  gap: calc(var(--gap) - 8px) var(--gap);
 }
 
 .folder {
-  --drop-gap: 11px; /* puts the drop line midway between two folders */
+  --drop-gap: calc(var(--gap) / 2 - 1px); /* puts the drop line midway between two folders */
   position: relative;
   min-width: 0;
-  padding-left: 8px;
-  border-left: 3px solid var(--folder-rule);
 }
 
-.folder,
-.picker-folder {
-  --folder-rule: oklab(from var(--folder-color, var(--hairline)) var(--folder-rule-lightness) a b);
+.folder[data-drop="top"],
+.folder[data-drop="bottom"] {
+  --drop-gap: calc(var(--gap) / 2 - 5px);
 }
 
+/* The bar keeps the folder's own color in both themes, and the ink is chosen to suit it. */
 .folder-header {
   display: flex;
   align-items: center;
-  height: 28px;
+  height: var(--folder-bar);
+  padding-right: 4px;
+  border-radius: 8px;
+  background: var(--folder-color, var(--folder-neutral));
+  color: var(--folder-ink, var(--text));
+}
+
+.folder-header :focus-visible {
+  outline-color: currentColor; /* the accent is lost on some of the colors */
+}
+
+.folder.inbox .folder-header {
+  border: 1.5px dashed var(--muted);
+  background: none;
 }
 
 .folder-header h2 {
@@ -401,15 +695,15 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  height: 28px;
-  padding: 0 4px 0 8px;
+  height: var(--folder-bar);
+  padding: 0 8px 0 12px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 8px;
   background: none;
-  color: oklab(from var(--folder-color, var(--text)) var(--folder-text-lightness) a b);
-  font: 600 13px/1.4 var(--font-ui);
+  color: inherit;
+  font: 600 var(--title-size)/1.4 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -418,15 +712,35 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   cursor: default;
 }
 
-.folder-toggle:disabled .folder-chevron {
-  visibility: hidden;
+.folder-toggle:disabled .folder-chevron,
+.folder-space:empty {
+  display: none;
 }
 
+/* Always there on a collapsed folder, which would otherwise look like an empty one. */
 .folder-chevron {
   flex: none;
-  width: 10px;
-  color: var(--muted);
-  font-size: 10px;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.folder-toggle[aria-expanded="true"] .folder-chevron {
+  opacity: 0;
+}
+
+.folder-header:hover .folder-chevron,
+.folder-header:has(:focus-visible) .folder-chevron {
+  opacity: 1;
+}
+
+.folder-menu {
+  color: inherit;
+}
+
+/* A wash of the opposite of the ink: light under dark ink, dark under white. */
+.folder-menu:hover {
+  background: rgb(from currentColor calc(255 - r) calc(255 - g) calc(255 - b) / 0.3);
+  color: inherit;
 }
 
 .folder-name,
@@ -438,27 +752,41 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .folder-count {
   flex: none;
-  color: var(--muted);
-  font: 12px/1 var(--font-mono);
+  font: 12px/1 var(--font-ui);
 }
 
 .folder-space {
   margin-left: auto;
   overflow: hidden;
-  color: var(--muted);
-  font: 12px/1.4 var(--font-mono);
+  font: 12px/1.4 var(--font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .folder-hint {
-  padding: 4px 8px;
+  padding: 8px 12px 0;
+  font-size: 13px;
+}
+
+.new-folder-card {
+  height: var(--folder-bar);
+  border: 1.5px dashed var(--hairline);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.new-folder-card:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Bookmarks */
 
 .bookmark-list {
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -466,12 +794,12 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 .bookmark-row {
   --drop-gap: 1px;
   position: relative;
-  height: 28px;
-  border-radius: 3px;
+  height: var(--row);
+  border-radius: 6px;
 }
 
 .bookmark-row:hover {
-  background: var(--bg-raised);
+  background: var(--bg-hover);
 }
 
 .bookmark-link {
@@ -479,8 +807,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   align-items: center;
   gap: 8px;
   height: 100%;
-  padding: 0 8px;
-  border-radius: 3px;
+  padding: 0 12px;
+  border-radius: 6px;
   color: inherit;
   text-decoration: none;
 }
@@ -490,8 +818,10 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   position: absolute;
   inset: 0 0 0 auto;
   display: flex;
-  border-radius: 3px;
-  background: var(--bg-raised);
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--bg-hover);
 }
 
 /* Dragging. The line shows where the dragged item will land. */
@@ -501,7 +831,9 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 [data-drop="inside"] {
-  background: var(--bg-raised);
+  border-radius: 8px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 [data-drop]:not([data-drop="inside"])::after {
@@ -534,26 +866,35 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   bottom: calc(-1 * var(--drop-gap));
 }
 
-/* The extra 3px is the folder's own colored edge. */
 [data-drop="left"]::after {
-  left: calc(-1 * var(--drop-gap, 0px) - 3px);
+  left: calc(-1 * var(--drop-gap, 0px));
 }
 
 [data-drop="right"]::after {
   right: calc(-1 * var(--drop-gap, 0px));
 }
 
-/* Popover */
+/* Popovers: the shared menu, and the settings */
 
 #popover {
   position-area: bottom span-right;
   position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
   max-width: 440px;
-  margin: 2px 0;
   padding: 6px;
+}
+
+#settings {
+  position-area: bottom span-left;
+  width: 300px;
+  padding: 14px 16px 16px;
+}
+
+[popover] {
+  margin: 2px 0;
   border: 1px solid var(--hairline);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--bg-raised);
+  box-shadow: var(--shadow);
   color: var(--text);
 }
 
@@ -584,7 +925,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .menu-item.confirm {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .picker {
@@ -600,11 +941,12 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   scrollbar-width: thin;
 }
 
-.picker-column .empty {
+#popover .empty {
   padding: 5px 10px;
 }
 
 .picker-folder {
+  --folder-rule: oklab(from var(--folder-color, var(--hairline)) var(--folder-rule-lightness) a b);
   border-left: 3px solid var(--folder-rule);
   border-radius: 0 3px 3px 0;
 }
@@ -634,13 +976,17 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   border-radius: 3px;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.4 var(--font-ui);
+  font: var(--font-size)/1.4 var(--font-ui);
 }
 
 .inline-input {
   width: 160px;
-  height: 26px;
+  height: 28px;
   margin: 0 4px;
+}
+
+.folder-header .inline-input {
+  flex: 1;
 }
 
 .submit-button {
@@ -649,7 +995,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   border: 1px solid var(--accent);
   border-radius: 3px;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   cursor: pointer;
 }
@@ -687,17 +1033,75 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   outline-offset: 1px;
 }
 
+/* Settings */
+
+#settings h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+.setting input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.setting input:focus-visible {
+  outline-offset: 2px;
+}
+
+.setting p {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.setting .text-button {
+  margin: 0;
+  padding: 5px 12px;
+}
+
+#settings .empty {
+  font-size: 12px;
+}
+
 /* Status bar */
 
 .status-bar {
+  --gutter: 20px;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   height: 26px;
   padding: 0 var(--gutter);
   border-top: 1px solid var(--hairline);
-  background: var(--bg-raised);
+  background: var(--bg-side);
   color: var(--muted);
-  font: 12px/1 var(--font-mono);
+  font: 12px/1 var(--font-ui);
   white-space: nowrap;
 }
 
@@ -708,11 +1112,48 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   text-overflow: ellipsis;
 }
 
+/* Keeps its place when there is nothing to show, so the text doesn't jump. */
+#status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+#status[data-dot="ok"]::before {
+  background: var(--ok);
+}
+
+#status[data-dot="attention"]::before {
+  background: var(--attention);
+}
+
+#status[data-dot="error"]::before {
+  background: var(--error);
+}
+
 .status-bar .text-button {
   margin-left: 0;
-  color: var(--accent);
+  color: var(--accent-text);
+  line-height: 1.4; /* sits level with the text */
 }
 
 .status-bar .text-button:hover {
   text-decoration: underline;
+}
+
+/* Narrow windows */
+
+@media (width < 760px) {
+  :root {
+    --gutter: 16px;
+    --sidebar-width: 240px;
+  }
+
+  .search-box kbd {
+    display: none;
+  }
 }

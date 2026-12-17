@@ -16,15 +16,19 @@ for (const name of BROWSERS) {
       window.row = (id) => document.querySelector(`.tab-row[data-tab-id="${id}"]`);
       window.shown = () =>
         [...document.querySelectorAll(".window")].map((w) => ({
-          head: w.querySelector("h2").textContent,
+          head: [...w.querySelector("h2").children]
+            .filter((e) => e.checkVisibility())
+            .map((e) => e.textContent)
+            .join(" · "),
           ids: [...w.querySelectorAll(".tab-row")].map((r) => +r.dataset.tabId),
         }));
       window.truth = async () => {
         const ws = (await chrome.windows.getAll({ populate: true, windowTypes: ["normal"] })).sort(
           (a, b) => a.id - b.id,
         );
+        const here = (await chrome.tabs.getCurrent()).windowId;
         return ws.map((w, i) => ({
-          head: `Window ${i + 1} · ${w.tabs.length} ${w.tabs.length === 1 ? "tab" : "tabs"}`,
+          head: `Window ${i + 1} · ${w.id === here ? "this window · " : ""}${w.tabs.length} ${w.tabs.length === 1 ? "tab" : "tabs"}`,
           ids: w.tabs.map((t) => t.id),
         }));
       };
@@ -129,8 +133,8 @@ for (const name of BROWSERS) {
     );
     check("letter glyph when page has none", look.plain.glyph === "1", look.plain);
     check(
-      "rows one height, long title cut off",
-      look.truncated && look.heights.length === 1,
+      "rows 32 px high, long title cut off",
+      look.truncated && look.heights.join() === "32",
       look.heights,
     );
 
@@ -225,7 +229,7 @@ for (const name of BROWSERS) {
           h,
           badges: badges(),
           button: !document.querySelector("#close-duplicates").hidden,
-          close: getComputedStyle(row(a).querySelector(".tab-close")).opacity,
+          close: getComputedStyle(row(a).querySelector(".tab-actions")).opacity,
         };
       },
       [base, ids.win],
@@ -246,6 +250,33 @@ for (const name of BROWSERS) {
 
     await p.ev(() => document.querySelector(".pane-body").scrollTo(0, 0));
     await p.screenshot(`tabs-${name}`);
+    const ends = () =>
+      p.ev((c) => {
+        const actions = row(c).querySelector(".tab-actions");
+        return {
+          host: row(c).querySelector(".tab-host").checkVisibility(),
+          buttons: getComputedStyle(actions).opacity === "1",
+          clickable: getComputedStyle(actions).pointerEvents !== "none",
+        };
+      }, dup.c);
+    const before = await ends();
+    const [x, y] = await p.ev((c) => {
+      row(c).scrollIntoView({ block: "center" });
+      const r = row(c).getBoundingClientRect();
+      return [r.x + 40, r.y + r.height / 2];
+    }, dup.c);
+    await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const over = await ends();
+    check(
+      "hovering a row swaps its host for the buttons",
+      before.host &&
+        !before.buttons &&
+        !before.clickable &&
+        !over.host &&
+        over.buttons &&
+        over.clickable,
+      { before, over },
+    );
     await click(`.tab-row[data-tab-id="${dup.c}"] .tab-close`);
     await sleep(400);
     check(
@@ -283,6 +314,8 @@ for (const name of BROWSERS) {
       ),
       await p.ev(() => badges()),
     );
+    const count = await p.ev(() => document.querySelector("#close-duplicates .pill").textContent);
+    check("button says how many it would close", count === String(exact.length), count);
 
     await click("#close-duplicates");
     await sleep(500);

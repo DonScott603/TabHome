@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- The same for 16 px, without rounding, which would only blur at this size. -->
+  <rect width="16" height="16" rx="3.5" fill="#dfe8fd"/>
+  <path d="M8 2 14 8H12V13H4V8H2Z" fill="#2f6fed"/>
+  <path d="M5 9h6v1H5zM5 11h4v1H5z" fill="#fff"/>
+</svg>

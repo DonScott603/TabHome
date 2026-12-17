@@ -97,6 +97,7 @@ function standIns() {
   window.titles = () => [...document.querySelectorAll(".bookmark-title")].map((e) => e.textContent);
   window.bar = () => ({
     text: document.querySelector("#status").textContent,
+    dot: document.querySelector("#status").dataset.dot,
     buttons: [...document.querySelectorAll(".status-bar button")]
       .filter((button) => button.checkVisibility())
       .map((button) => button.textContent),

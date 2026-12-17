@@ -7,7 +7,8 @@
  * - Reads live state from `chrome.tabs` / `chrome.windows`. Tabs are never stored.
  * - Lists tabs grouped by window; supports activate, close, save to a folder,
  *   duplicate badges, and "Close duplicates" (keeps the oldest of each set, except that
- *   the page the button was clicked on always survives).
+ *   the page the button was clicked on always survives). The button shows how many tabs
+ *   it would close.
  * - Actions run through `attempt` from main.js, which reports failures in the status bar.
  * - Re-renders on `chrome.tabs` events, coalesced to one render per 100 ms or so.
  * - Duplicate badges compare `schema.normalizeUrl` output. "Close duplicates" only closes
@@ -16,12 +17,15 @@
  *   the originals.
  * - With a filter set, lists only the tabs that match. Badges and "Close duplicates" still
  *   look at all of them.
+ * - The last thing in the pane is the recently closed tabs (recently-closed.js), which keep
+ *   themselves current.
  * - Saving a tab is a storage mutation. This module never touches the file.
  *
- * Spec: docs/build-plan.md §6 (Left pane).
+ * Spec: docs/build-plan.md §6 (Open tabs).
  */
 
 import { openFolderPicker } from "./bookmarks-pane.js";
+import { initRecentlyClosed } from "./recently-closed.js";
 import { addItem, normalizeUrl } from "./schema.js";
 import { mutate } from "./sync.js";
 import {
@@ -51,14 +55,19 @@ const RENDER_DELAY_MS = 100;
 export function initTabsPane(root, { attempt, notify }) {
   const body = root.querySelector(".pane-body");
   const closeDuplicatesButton = root.querySelector("#close-duplicates");
+  const closeCount = closeDuplicatesButton.querySelector(".pill");
 
   const windowViews = new Map(); // window id -> view
   const tabViews = new Map(); // tab id -> view
   const noMatches = element("p", "empty", "No tabs match.");
+  const recentlyClosed = initRecentlyClosed({ attempt });
   let words = []; // what the filter asks for; empty means show everything
 
   async function render() {
-    const windows = await chrome.windows.getAll({ populate: true, windowTypes: ["normal"] });
+    const [windows, thisWindow] = await Promise.all([
+      chrome.windows.getAll({ populate: true, windowTypes: ["normal"] }),
+      chrome.windows.getCurrent(), // the one this page is in, focused or not
+    ]);
     windows.sort((a, b) => a.id - b.id);
     const tabs = windows.flatMap((w) => w.tabs);
 
@@ -75,7 +84,9 @@ export function initTabsPane(root, { attempt, notify }) {
       if (!shown.length) return [];
       const view = getOrCreate(windowViews, w.id, createWindowView);
       const count = plural(w.tabs.length, "tab");
-      setText(view.heading, `Window ${i + 1} · ${words.length ? `${shown.length} of ${count}` : count}`);
+      setText(view.name, `Window ${i + 1}`);
+      view.here.hidden = w.id !== thisWindow.id;
+      setText(view.count, words.length ? `${shown.length} of ${count}` : count);
       const rows = shown.map((tab) => {
         const tabView = getOrCreate(tabViews, tab.id, createTabView);
         updateTabView(tabView, tab, copies.get(tab.id) ?? 1);
@@ -84,8 +95,10 @@ export function initTabsPane(root, { attempt, notify }) {
       setChildren(view.list, rows);
       return view.el;
     });
-    setChildren(body, sections.length ? sections : [noMatches]);
-    closeDuplicatesButton.hidden = findDuplicates(tabs, fullUrl).length === 0;
+    setChildren(body, [...(sections.length ? sections : [noMatches]), recentlyClosed.el]);
+    const extras = findDuplicates(tabs, fullUrl).reduce((sum, set) => sum + set.length - 1, 0);
+    setText(closeCount, String(extras));
+    closeDuplicatesButton.hidden = extras === 0;
   }
 
   /** Saves the tab as it was when the picker opened, even if it has since moved on. */
@@ -139,7 +152,7 @@ export function initTabsPane(root, { attempt, notify }) {
   return {
     setFilter(filter) {
       words = filter.words;
-      return refresh();
+      return Promise.all([refresh(), recentlyClosed.setFilter(words)]);
     },
   };
 }
@@ -190,9 +203,13 @@ function tabUrl(tab) {
 function createWindowView() {
   const el = element("section", "window");
   const heading = element("h2", "window-heading");
+  const name = element("span", "window-name");
+  const here = element("span", "pill pill-quiet", "this window");
+  const count = element("span", "window-count");
+  heading.append(name, " ", here, " ", count);
   const list = element("ul", "tab-list");
   el.append(heading, list);
-  return { el, heading, list };
+  return { el, name, here, count, list };
 }
 
 function createTabView(tabId) {
@@ -203,14 +220,17 @@ function createTabView(tabId) {
   const favicon = element("span", "favicon");
   favicon.ariaHidden = "true";
   const title = element("span", "tab-title");
-  const badge = element("span", "badge");
+  const badge = element("span", "badge pill");
   const host = element("span", "tab-host");
   main.append(favicon, title, badge, host);
 
   const save = button("icon-button tab-save", "+");
   const close = button("icon-button tab-close", "×");
 
-  el.append(main, save, close);
+  const actions = element("div", "tab-actions");
+  actions.append(save, close);
+
+  el.append(main, actions);
   return { el, main, favicon, title, badge, host, save, close, faviconKey: null, tab: null };
 }
 

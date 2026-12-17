@@ -63,7 +63,7 @@ criteria pass. Real seed data exists (a converted TabMe library: 7 spaces, 31 fo
 
 ## Testing
 
-Run `node tests/run.mjs` after changing the extension (about 10 minutes; add a test's name
+Run `node tests/run.mjs` after changing the extension (about 13 minutes; add a test's name
 to run just that one, e.g. `data`). It drives Chrome, Edge and Brave with throwaway
 profiles and made-up bookmarks; see `tests/README.md`. Never put real bookmark data in
 the tests.

@@ -92,17 +92,19 @@ for (const name of BROWSERS) {
         ...(await chrome.storage.local.get(["savedPages"])),
         n: (await chrome.storage.local.get("data")).data.bookmarks.length,
         badge: await chrome.action.getBadgeText({ tabId: t }),
+        color: (await chrome.action.getBadgeBackgroundColor({ tabId: t })).slice(0, 3).join(),
         title: await chrome.action.getTitle({ tabId: t }),
       }),
       article,
     );
     check(
-      "toolbar button: page waits in storage, bookmarks untouched, button shows a tick",
+      "toolbar button: page waits in storage, bookmarks untouched, button shows a blue tick",
       s1.savedPages.length === 1 &&
         s1.savedPages[0].url === base + "/icon/article" &&
         s1.savedPages[0].title === "Page /icon/article" &&
         s1.n === 288 &&
-        s1.badge === "✓",
+        s1.badge === "✓" &&
+        s1.color === "37,99,217",
       s1,
     );
 
@@ -220,7 +222,9 @@ for (const name of BROWSERS) {
       await chrome.storage.local.set({
         savedPages: [{ url: "https://example.org/late", title: "late" }],
       });
-      await wait(2500);
+      // This tab is in the background, where timers only fire once a second. The write
+      // that follows a save (after 1.5 s) can come as late as 2.6 s.
+      await wait(4000);
     });
     const e = await p.ev(async () => ({ box: box(), d: await disk() }));
     check(
