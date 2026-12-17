@@ -89,7 +89,7 @@ let globe;
  * @param {string} pageUrl
  * @returns {Promise<string | null>}
  */
-export function cachedFavicon(pageUrl) {
+function cachedFavicon(pageUrl) {
   if (!icons.has(pageUrl)) icons.set(pageUrl, lookUpFavicon(pageUrl));
   return icons.get(pageUrl);
 }
@@ -120,6 +120,15 @@ export function matches(words, { title, url }, extra = "") {
 export function browserName() {
   if (navigator.brave) return "Brave";
   return navigator.userAgent.includes("Edg/") ? "Edge" : "Chrome";
+}
+
+/** How long ago a time was, as short as it goes: "now", "2m", "1h", "3d". */
+export function timeAgo(time) {
+  const minutes = Math.floor((Date.now() - time) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 }
 
 /** "1 tab", "14 tabs". */
@@ -171,6 +180,18 @@ export function button(className, text, label = "") {
     el.title = label;
   }
   return el;
+}
+
+/** Shows a letter, then swaps in the real icon if this browser has one cached. */
+export async function showFavicon(slot, { url, title }) {
+  slot.dataset.url = url;
+  slot.replaceChildren(faviconLetter(url, title));
+  const src = await cachedFavicon(url).catch(() => null); // no icon: the letter stays
+  if (!src || slot.dataset.url !== url) return;
+  const img = element("img");
+  img.alt = "";
+  img.src = src;
+  slot.replaceChildren(img);
 }
 
 export function setText(el, text) {

@@ -35,6 +35,7 @@ tabhome/
     ├── newtab.css
     ├── main.js             # boot: wire panes, storage listener, sync triggers
     ├── tabs-pane.js        # left pane: chrome.tabs UI + events
+    ├── recently-closed.js  # recently closed tabs, at the end of the left pane
     ├── bookmarks-pane.js   # right pane: space tabs + folders + bookmarks UI
     ├── reorder.js          # drag and drop inside the bookmarks pane
     ├── keyboard.js         # filter box keys, arrows, Enter, x
@@ -61,7 +62,7 @@ testable by inspection and reusable by `tools/` scripts.
   "name": "TabHome",
   "version": "0.1.0",
   "description": "Two-pane new tab: live tab manager + OneDrive-synced bookmarks.",
-  "permissions": ["tabs", "storage", "favicon", "bookmarks", "contextMenus"],
+  "permissions": ["tabs", "storage", "favicon", "bookmarks", "contextMenus", "sessions"],
   "action": { "default_title": "Save to TabHome" },
   "background": { "service_worker": "worker.js", "type": "module" },
   "chrome_url_overrides": { "newtab": "newtab/index.html" },
@@ -74,7 +75,7 @@ testable by inspection and reusable by `tools/` scripts.
 ```
 
 No `host_permissions` and no content scripts. `bookmarks` came with Phase 4; `action`,
-`contextMenus` and the service worker with Phase 5.
+`contextMenus` and the service worker with Phase 5; `sessions` with Phase 6.
 
 ## 3. Data model
 

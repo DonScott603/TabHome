@@ -1,7 +1,7 @@
 # Tests
 
 ```
-node tests/run.mjs                 # everything, about 10 minutes
+node tests/run.mjs                 # everything, about 11 minutes
 node tests/run.mjs data            # the data rules only, a few seconds, no browser
 node tests/run.mjs sync tabs       # any of the names below
 ```
@@ -18,6 +18,7 @@ library: 7 spaces, 31 folders, 288 bookmarks.
 | --- | --- |
 | `data` | Merging, deleting, ordering and filing, including three simulated browsers making random changes |
 | `tabs` | The left pane: live list, duplicate badges, closing and switching |
+| `recently-closed` | The closed tabs under the open ones: order, reopening, searching, keyboard |
 | `bookmarks` | The right pane: adding, renaming, moving and deleting spaces, folders and bookmarks |
 | `file-writes` | The browser's own file writing, new files, and a write that fails |
 | `sync` | Three browsers sharing one file: stale pages, lost permission, a missing or damaged file, all writing at once |

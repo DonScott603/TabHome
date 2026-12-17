@@ -2,8 +2,9 @@
  * @file keyboard.js: using the page without a mouse.
  *
  * Contract
- * - `/` goes to the filter box, ready for a new search. Enter there opens the first match;
- *   Down moves into the list. Escape clears the filter.
+ * - `/` goes to the filter box, ready for a new search. Enter there opens the first match:
+ *   an open tab, or else a bookmark, or else a recently closed tab. Down moves to it.
+ *   Escape clears the filter.
  * - Arrow keys move between rows the way they look on screen, across both panes. In an
  *   open menu they move between its items instead. Enter then works by itself, because
  *   every row is a real button or link.
@@ -14,7 +15,8 @@
  * Spec: docs/build-plan.md §7 (Phase 4).
  */
 
-const ROWS = ".tab-row, .bookmark-row";
+const ROW_KINDS = [".tab-row", ".bookmark-row", ".closed-row"]; // in the order Enter tries them
+const ROWS = ROW_KINDS.join();
 const MENU_ITEMS = ".menu-item:not(:disabled)";
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
@@ -33,7 +35,7 @@ export function initKeyboard(filterBox, { clearFilter, filterShown }) {
 
     if (ARROWS.includes(key)) {
       if (inFilter && key !== "ArrowDown") return; // moving the cursor
-      const next = inFilter ? visible(ROWS)[0] : findNext(key, menu) ?? (key === "ArrowUp" && !menu && filterBox);
+      const next = inFilter ? firstRow() : findNext(key, menu) ?? (key === "ArrowUp" && !menu && filterBox);
       if (!next) return;
       event.preventDefault();
       focusRow(next);
@@ -49,13 +51,14 @@ export function initKeyboard(filterBox, { clearFilter, filterShown }) {
       filterBox.focus();
     } else if (key === "Enter" && inFilter && filterBox.value.trim()) {
       await filterShown(); // it may still be catching up with the last letter
-      const [first] = visible(ROWS);
+      const first = firstRow();
       if (first) mainControl(first).click();
       filterBox.select(); // so the next search replaces this one
     } else if (key === "x") {
       const row = target.closest(".tab-row");
       if (!row) return;
-      const next = findNext("ArrowDown") ?? findNext("ArrowUp");
+      const tabRows = visible(".tab-row");
+      const next = neighbour(tabRows, row, "ArrowDown") ?? neighbour(tabRows, row, "ArrowUp");
       if (next) focusRow(next);
       row.querySelector(".tab-close").click();
     }
@@ -72,7 +75,12 @@ function findNext(key, menu) {
   const rows = visible(menu ? MENU_ITEMS : ROWS, menu ?? document);
   const focused = document.activeElement;
   const started = menu ? menu.contains(focused) : focused !== document.body && !focused.closest(".search-box");
-  return started ? neighbour(rows, focused.closest(ROWS) ?? focused, key) : rows[0];
+  if (!started) return menu ? rows[0] : firstRow();
+  return neighbour(rows, focused.closest(ROWS) ?? focused, key);
+}
+
+function firstRow() {
+  return ROW_KINDS.map((kind) => visible(kind)[0]).find(Boolean);
 }
 
 /**
@@ -102,7 +110,7 @@ function visible(selector, root = document) {
 }
 
 function mainControl(row) {
-  return row.querySelector(".tab-main, .bookmark-link") ?? row;
+  return row.querySelector(".tab-main, .bookmark-link, .closed-main") ?? row;
 }
 
 function focusRow(row) {

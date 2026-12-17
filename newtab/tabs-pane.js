@@ -17,12 +17,15 @@
  *   the originals.
  * - With a filter set, lists only the tabs that match. Badges and "Close duplicates" still
  *   look at all of them.
+ * - The last thing in the pane is the recently closed tabs (recently-closed.js), which keep
+ *   themselves current.
  * - Saving a tab is a storage mutation. This module never touches the file.
  *
  * Spec: docs/build-plan.md §6 (Left pane).
  */
 
 import { openFolderPicker } from "./bookmarks-pane.js";
+import { initRecentlyClosed } from "./recently-closed.js";
 import { addItem, normalizeUrl } from "./schema.js";
 import { mutate } from "./sync.js";
 import {
@@ -57,6 +60,7 @@ export function initTabsPane(root, { attempt, notify }) {
   const windowViews = new Map(); // window id -> view
   const tabViews = new Map(); // tab id -> view
   const noMatches = element("p", "empty", "No tabs match.");
+  const recentlyClosed = initRecentlyClosed({ attempt });
   let words = []; // what the filter asks for; empty means show everything
 
   async function render() {
@@ -91,7 +95,7 @@ export function initTabsPane(root, { attempt, notify }) {
       setChildren(view.list, rows);
       return view.el;
     });
-    setChildren(body, sections.length ? sections : [noMatches]);
+    setChildren(body, [...(sections.length ? sections : [noMatches]), recentlyClosed.el]);
     const extras = findDuplicates(tabs, fullUrl).reduce((sum, set) => sum + set.length - 1, 0);
     setText(closeCount, String(extras));
     closeDuplicatesButton.hidden = extras === 0;
@@ -148,7 +152,7 @@ export function initTabsPane(root, { attempt, notify }) {
   return {
     setFilter(filter) {
       words = filter.words;
-      return refresh();
+      return Promise.all([refresh(), recentlyClosed.setFilter(words)]);
     },
   };
 }

@@ -25,16 +25,15 @@ import { linkExistingFile, loadData, mutate, syncStatus } from "./sync.js";
 import {
   browserName,
   button,
-  cachedFavicon,
   dropStale,
   element,
-  faviconLetter,
   getOrCreate,
   inkOn,
   matches,
   plural,
   setChildren,
   setText,
+  showFavicon,
 } from "./util.js";
 
 /** Offered for new folders. Taken from TabMe's palette so old and new folders match. */
@@ -311,18 +310,6 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
         }
       },
     };
-  }
-
-  /** Shows a letter, then swaps in the real icon if this browser has one cached. */
-  async function showFavicon(slot, { url, title }) {
-    slot.dataset.url = url;
-    slot.replaceChildren(faviconLetter(url, title));
-    const src = await cachedFavicon(url).catch(() => null); // no icon: the letter stays
-    if (!src || slot.dataset.url !== url) return;
-    const img = element("img");
-    img.alt = "";
-    img.src = src;
-    slot.replaceChildren(img);
   }
 
   /* Menu items */

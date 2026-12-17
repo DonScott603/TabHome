@@ -183,7 +183,8 @@ body {
 
 /* The match that Enter opens from the filter box. */
 body:has(#filter:focus:not(:placeholder-shown)) .window:first-child .tab-row:first-child,
-body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:first-child .bookmark-row:first-child {
+body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:first-child .bookmark-row:first-child,
+body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row)) .closed-row:first-child {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
@@ -427,14 +428,16 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   list-style: none;
 }
 
-.tab-row {
+.tab-row,
+.closed-row {
   position: relative;
   display: flex;
   height: var(--row);
   border-radius: 6px;
 }
 
-.tab-row:hover {
+.tab-row:hover,
+.closed-row:hover {
   background: var(--bg-hover);
 }
 
@@ -448,7 +451,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   background: var(--bg-raised);
 }
 
-.tab-main {
+.tab-main,
+.closed-main {
   border: 0;
   border-radius: 6px;
   background: none;
@@ -486,7 +490,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .tab-title,
-.tab-host {
+.tab-host,
+.closed-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -496,7 +501,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   flex: none;
 }
 
-.tab-host {
+.tab-host,
+.closed-ago {
   flex: none;
   max-width: 40%;
   margin-left: auto;
@@ -539,6 +545,48 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 .bookmark-row:has(:focus-visible) .bookmark-actions {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* Recently closed */
+
+.recently-closed {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.recently-closed h2 {
+  margin: 0 0 4px;
+  font: inherit;
+}
+
+.closed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: 600 15px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+
+.closed-toggle:disabled {
+  cursor: default;
+}
+
+.closed-toggle:disabled .closed-chevron {
+  display: none;
+}
+
+.closed-chevron {
+  width: 10px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Spaces */

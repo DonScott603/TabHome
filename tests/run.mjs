@@ -11,6 +11,7 @@ import { basename, join } from "node:path";
 const TESTS = [
   "data",
   "tabs",
+  "recently-closed",
   "bookmarks",
   "file-writes",
   "sync",
