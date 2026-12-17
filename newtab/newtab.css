@@ -234,7 +234,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 6px;
   background: none;
   color: var(--muted);
   font: 16px/1 var(--font-ui);
@@ -267,6 +267,14 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   background: var(--bg-selected);
   color: var(--accent-text);
   font: 600 11px/16px var(--font-ui);
+}
+
+.pill-quiet {
+  padding: 0 6px;
+  border: 1px solid var(--hairline);
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* Tabs */
@@ -315,9 +323,23 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .window-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
+  font: 13px/20px var(--font-ui);
+  white-space: nowrap;
+}
+
+.window-name {
+  font-weight: 600;
+}
+
+.window-count {
+  overflow: hidden;
   color: var(--muted);
-  font: 12px/20px var(--font-ui);
+  font-size: 12px;
+  text-overflow: ellipsis;
 }
 
 .tab-list {
@@ -327,19 +349,29 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 }
 
 .tab-row {
+  position: relative;
   display: flex;
-  height: 30px;
-  border-radius: 3px;
+  height: var(--row);
+  border-radius: 6px;
 }
 
-.tab-row:hover,
-.tab-row:has([aria-current]) {
+.tab-row:hover {
   background: var(--bg-hover);
+}
+
+.tab-row:has([aria-current]) {
+  background: var(--bg-selected);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+/* Otherwise it would be the same color as the row. */
+.tab-row:has([aria-current]) .pill {
+  background: var(--bg-raised);
 }
 
 .tab-main {
   border: 0;
-  border-radius: 3px;
+  border-radius: 6px;
   background: none;
   color: inherit;
   font: inherit;
@@ -349,7 +381,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 4px 0 8px;
+  padding: 0 8px;
   text-align: left;
 }
 
@@ -383,8 +415,6 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .badge {
   flex: none;
-  color: var(--accent-text);
-  font: 12px/1 var(--font-ui);
 }
 
 .tab-host {
@@ -395,15 +425,39 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   font: 12px/1.4 var(--font-ui);
 }
 
+/* On hover, or with the keyboard in the row, they take the place of the host. */
+.tab-actions {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: flex;
+  align-items: center;
+  pointer-events: none; /* unseen, they must not catch a tap meant for the row */
+}
+
+.tab-row:hover .tab-actions,
+.tab-row:has(:focus-visible) .tab-actions {
+  pointer-events: auto;
+}
+
+.tab-row:hover .tab-main,
+.tab-row:has(:focus-visible) .tab-main {
+  padding-right: 64px;
+}
+
+.tab-row:hover .tab-host,
+.tab-row:has(:focus-visible) .tab-host {
+  display: none;
+}
+
 /* Quiet until the row is hovered or holds keyboard focus. */
-.tab-row .icon-button,
+.tab-actions,
 .folder-menu,
 .bookmark-actions {
   opacity: 0;
 }
 
-.tab-row:hover .icon-button,
-.tab-row:has(:focus-visible) .icon-button,
+.tab-row:hover .tab-actions,
+.tab-row:has(:focus-visible) .tab-actions,
 .folder-header:hover .folder-menu,
 .folder-header:has(:focus-visible) .folder-menu,
 .bookmark-row:hover .bookmark-actions,

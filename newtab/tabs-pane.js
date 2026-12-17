@@ -60,7 +60,10 @@ export function initTabsPane(root, { attempt, notify }) {
   let words = []; // what the filter asks for; empty means show everything
 
   async function render() {
-    const windows = await chrome.windows.getAll({ populate: true, windowTypes: ["normal"] });
+    const [windows, thisWindow] = await Promise.all([
+      chrome.windows.getAll({ populate: true, windowTypes: ["normal"] }),
+      chrome.windows.getCurrent(), // the one this page is in, focused or not
+    ]);
     windows.sort((a, b) => a.id - b.id);
     const tabs = windows.flatMap((w) => w.tabs);
 
@@ -77,7 +80,9 @@ export function initTabsPane(root, { attempt, notify }) {
       if (!shown.length) return [];
       const view = getOrCreate(windowViews, w.id, createWindowView);
       const count = plural(w.tabs.length, "tab");
-      setText(view.heading, `Window ${i + 1} · ${words.length ? `${shown.length} of ${count}` : count}`);
+      setText(view.name, `Window ${i + 1}`);
+      view.here.hidden = w.id !== thisWindow.id;
+      setText(view.count, words.length ? `${shown.length} of ${count}` : count);
       const rows = shown.map((tab) => {
         const tabView = getOrCreate(tabViews, tab.id, createTabView);
         updateTabView(tabView, tab, copies.get(tab.id) ?? 1);
@@ -194,9 +199,13 @@ function tabUrl(tab) {
 function createWindowView() {
   const el = element("section", "window");
   const heading = element("h2", "window-heading");
+  const name = element("span", "window-name");
+  const here = element("span", "pill pill-quiet", "this window");
+  const count = element("span", "window-count");
+  heading.append(name, " ", here, " ", count);
   const list = element("ul", "tab-list");
   el.append(heading, list);
-  return { el, heading, list };
+  return { el, name, here, count, list };
 }
 
 function createTabView(tabId) {
@@ -207,14 +216,17 @@ function createTabView(tabId) {
   const favicon = element("span", "favicon");
   favicon.ariaHidden = "true";
   const title = element("span", "tab-title");
-  const badge = element("span", "badge");
+  const badge = element("span", "badge pill");
   const host = element("span", "tab-host");
   main.append(favicon, title, badge, host);
 
   const save = button("icon-button tab-save", "+");
   const close = button("icon-button tab-close", "×");
 
-  el.append(main, save, close);
+  const actions = element("div", "tab-actions");
+  actions.append(save, close);
+
+  el.append(main, actions);
   return { el, main, favicon, title, badge, host, save, close, faviconKey: null, tab: null };
 }
 
