@@ -17,6 +17,9 @@
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --gutter: 16px;
+  --sidebar-width: 320px;
+  --header-height: 40px;
+  --all-spaces-width: 88px;
 
   /* Density. A compact page changes these and nothing else. */
   --font-size: 14px;
@@ -55,7 +58,7 @@
 
 body {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / var(--sidebar-width) minmax(0, 1fr);
   height: 100vh;
   margin: 0;
   background: var(--bg);
@@ -68,18 +71,57 @@ body {
   outline-offset: -2px;
 }
 
-/* Filter bar. The mirror image of the status bar. */
+/* Sidebar: the search box above the open tabs */
 
-.filter-bar {
+.sidebar {
   display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--hairline);
+  background: var(--bg-side);
+}
+
+.sidebar .pane {
+  flex: 1;
+}
+
+.search-box {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--hairline);
-  background: var(--bg-side);
+  height: 38px;
+  margin: 12px 12px 0;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--bg-raised);
   color: var(--muted);
-  font: 12px/1 var(--font-ui);
+}
+
+.search-box:has(#filter:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.search-box svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.search-box kbd {
+  padding: 0 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  font: 12px/18px var(--font-ui);
+}
+
+/* Typing brings up the field's own clear button there instead. */
+#filter:not(:placeholder-shown) ~ kbd {
+  display: none;
 }
 
 #filter {
@@ -91,10 +133,11 @@ body {
   background: none;
   color: var(--text);
   font: inherit;
+  text-overflow: ellipsis;
 }
 
 #filter:focus {
-  outline: none; /* the whole bar shows it instead */
+  outline: none; /* the whole box shows it instead */
 }
 
 #filter::placeholder {
@@ -106,19 +149,20 @@ body {
   cursor: pointer;
 }
 
-.filter-bar:has(#filter:focus) {
-  border-bottom-color: var(--accent);
-}
-
-.filter-bar:has(#filter:focus) label[for="filter"] {
-  color: var(--accent-text);
-}
-
+/* Belongs to the search, so it stays one Tab away from the box, but is shown at the right
+   end of the space bar, where it applies. The bookmarks header keeps that end free. */
 .all-spaces {
+  position: absolute;
+  top: 0;
+  right: var(--gutter);
   display: flex;
-  flex: none;
   align-items: center;
+  justify-content: end;
   gap: 6px;
+  width: var(--all-spaces-width);
+  height: var(--header-height);
+  font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -136,35 +180,23 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 /* Panes */
 
-.panes {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  min-height: 0;
-}
-
 .pane {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-.pane + .pane {
-  border-left: 1px solid var(--hairline);
-}
-
 .pane-header {
   display: flex;
   align-items: center;
   flex: none;
-  height: 40px;
+  height: var(--header-height);
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--hairline);
 }
 
-.pane-header h1 {
-  margin: 0;
-  font-size: var(--font-size);
-  font-weight: 600;
+#bookmarks-pane .pane-header {
+  padding-right: calc(var(--gutter) + var(--all-spaces-width) + 8px);
 }
 
 /* Each pane scrolls on its own; the page never does. */
@@ -229,7 +261,54 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   color: var(--accent-text);
 }
 
+.pill {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-selected);
+  color: var(--accent-text);
+  font: 600 11px/16px var(--font-ui);
+}
+
 /* Tabs */
+
+#tabs-pane {
+  --gutter: 20px;
+}
+
+#tabs-pane .pane-header {
+  flex-wrap: wrap; /* the button drops to its own line when the two don't fit */
+  height: auto;
+  min-height: 42px; /* the same with and without the button */
+  padding: 12px 12px 0 var(--gutter);
+  border: 0;
+}
+
+#tabs-pane h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* The scrollbar's own space makes up the rest on the right. */
+#tabs-pane .pane-body {
+  padding: 8px 10px 16px var(--gutter);
+}
+
+#close-duplicates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-size: 13px;
+}
+
+#close-duplicates[hidden] {
+  display: none;
+}
+
+#close-duplicates:hover {
+  background: var(--bg-hover);
+}
 
 .window + .window {
   margin-top: 16px;
@@ -377,7 +456,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .folder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   align-items: start;
   gap: 20px 24px;
 }
@@ -702,6 +781,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 /* Status bar */
 
 .status-bar {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   height: 26px;
@@ -727,4 +807,16 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
 
 .status-bar .text-button:hover {
   text-decoration: underline;
+}
+
+/* Narrow windows */
+
+@media (width < 760px) {
+  :root {
+    --sidebar-width: 240px;
+  }
+
+  .search-box kbd {
+    display: none;
+  }
 }

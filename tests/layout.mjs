@@ -71,7 +71,7 @@ for (const w of [720, 500]) {
       return e.scrollWidth <= e.clientWidth;
     })(),
   }));
-  check(`${w} px wide: page doesn't scroll sideways`, s.page && s.filter > 150, s);
+  check(`${w} px wide: nothing scrolls sideways`, s.page && s.pane && s.filter > 150, s);
 
   await p.screenshot(`layout-${w}px`);
 }

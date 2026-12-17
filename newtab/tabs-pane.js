@@ -7,7 +7,8 @@
  * - Reads live state from `chrome.tabs` / `chrome.windows`. Tabs are never stored.
  * - Lists tabs grouped by window; supports activate, close, save to a folder,
  *   duplicate badges, and "Close duplicates" (keeps the oldest of each set, except that
- *   the page the button was clicked on always survives).
+ *   the page the button was clicked on always survives). The button shows how many tabs
+ *   it would close.
  * - Actions run through `attempt` from main.js, which reports failures in the status bar.
  * - Re-renders on `chrome.tabs` events, coalesced to one render per 100 ms or so.
  * - Duplicate badges compare `schema.normalizeUrl` output. "Close duplicates" only closes
@@ -51,6 +52,7 @@ const RENDER_DELAY_MS = 100;
 export function initTabsPane(root, { attempt, notify }) {
   const body = root.querySelector(".pane-body");
   const closeDuplicatesButton = root.querySelector("#close-duplicates");
+  const closeCount = closeDuplicatesButton.querySelector(".pill");
 
   const windowViews = new Map(); // window id -> view
   const tabViews = new Map(); // tab id -> view
@@ -85,7 +87,9 @@ export function initTabsPane(root, { attempt, notify }) {
       return view.el;
     });
     setChildren(body, sections.length ? sections : [noMatches]);
-    closeDuplicatesButton.hidden = findDuplicates(tabs, fullUrl).length === 0;
+    const extras = findDuplicates(tabs, fullUrl).reduce((sum, set) => sum + set.length - 1, 0);
+    setText(closeCount, String(extras));
+    closeDuplicatesButton.hidden = extras === 0;
   }
 
   /** Saves the tab as it was when the picker opened, even if it has since moved on. */

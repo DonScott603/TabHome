@@ -71,7 +71,7 @@ function isPartlyTyped(field) {
 function findNext(key, menu) {
   const rows = visible(menu ? MENU_ITEMS : ROWS, menu ?? document);
   const focused = document.activeElement;
-  const started = menu ? menu.contains(focused) : focused !== document.body && !focused.closest(".filter-bar");
+  const started = menu ? menu.contains(focused) : focused !== document.body && !focused.closest(".search-box");
   return started ? neighbour(rows, focused.closest(ROWS) ?? focused, key) : rows[0];
 }
 

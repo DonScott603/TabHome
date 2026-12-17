@@ -11,30 +11,33 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <search class="filter-bar">
-      <label for="filter" title="Press / to filter">/</label>
-      <input id="filter" type="search" placeholder="Filter tabs and bookmarks" aria-label="Filter tabs and bookmarks" autocomplete="off" spellcheck="false">
-      <label class="all-spaces"><input id="all-spaces" type="checkbox"> All spaces</label>
-    </search>
+    <div class="sidebar">
+      <search class="search-box">
+        <label for="filter" title="Press / to search">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+        </label>
+        <input id="filter" type="search" placeholder="Search tabs and bookmarks" aria-label="Search tabs and bookmarks" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+        <label class="all-spaces"><input id="all-spaces" type="checkbox"> All spaces</label>
+      </search>
 
-    <main class="panes">
       <section id="tabs-pane" class="pane" aria-labelledby="tabs-heading">
         <header class="pane-header">
-          <h1 id="tabs-heading">Tabs</h1>
-          <button id="close-duplicates" class="text-button" type="button" hidden>Close duplicates</button>
+          <h1 id="tabs-heading">Open tabs</h1>
+          <button id="close-duplicates" class="text-button" type="button" title="Close extra copies of tabs with exactly the same address" hidden>Close duplicates <span class="pill"></span></button>
         </header>
         <div class="pane-body"></div>
       </section>
+    </div>
 
-      <section id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
-        <header class="pane-header">
-          <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
-          <nav class="space-bar" aria-label="Spaces"></nav>
-          <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
-          <button id="new-folder" class="text-button" type="button" hidden>New folder</button>
-        </header>
-        <div class="pane-body"></div>
-      </section>
+    <main id="bookmarks-pane" class="pane" aria-labelledby="bookmarks-heading">
+      <header class="pane-header">
+        <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
+        <nav class="space-bar" aria-label="Spaces"></nav>
+        <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
+        <button id="new-folder" class="text-button" type="button" hidden>New folder</button>
+      </header>
+      <div class="pane-body"></div>
     </main>
 
     <footer class="status-bar">

@@ -283,6 +283,8 @@ for (const name of BROWSERS) {
       ),
       await p.ev(() => badges()),
     );
+    const count = await p.ev(() => document.querySelector("#close-duplicates .pill").textContent);
+    check("button says how many it would close", count === String(exact.length), count);
 
     await click("#close-duplicates");
     await sleep(500);
