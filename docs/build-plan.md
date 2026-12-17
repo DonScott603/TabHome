@@ -357,56 +357,151 @@ shows the bookmark and it reaches the file.
 
 ### Phase 6 — Page design refresh
 
-A visual pass over the new-tab page now that every feature exists and has been used
-daily. Scope is the look only: no change to the data model, sync, file access, or
-what any control does. The §6 design direction stays the starting point; this phase
-revises it with Scott rather than replacing it, and §6 is updated to match whatever
-is decided so it stays the single source for the look.
+Move the page from the dense, dark "instrument panel" look to a light, airy one:
+a sidebar of open tabs on the left, bookmark folders as cards with bold colored
+header bars on the right, larger type, more space. Scott picked this direction on
+2026-12-16 from a screenshot of a Tabme-style layout. Take the general direction
+(light, roomy, colored card headers, sidebar) and draw TabHome's own version: no
+copied branding, icons, layout details or wording from Tabme or any other product.
+A clickable mockup of the proposal exists as a private artifact
+(claude.ai/artifact/TSCZ4fzs2oGpWnh3mgeTay); it has switches for the open choices
+below.
+
+Scope is the look, plus one new feature (Recently closed, step 6). No change to the
+data model, sync, file access or merge rules, and no change to what any existing
+control does. When this phase is done, rewrite §6 (UI and Design direction) to
+describe the new look so it stays the single source for it. Until then, where §6
+and this phase disagree, this phase wins.
 
 Phase 6 comes before Phase 7 because the store listing needs final screenshots and a
 real icon, and both should show the refreshed page.
 
-Work in this order:
+**What changes**
 
-1. **Audit.** Screenshot the current page in all three browsers, dark and light, at
-   the Practice space's density and at a narrow window (~1000 px). List what reads
-   wrong next to the §6 direction: spacing, hierarchy, contrast, alignment, the space
-   tab row, folder headers, hover affordances, empty states, the status bar.
-2. **Decide the open questions below with Scott.** Mock options as static HTML
-   variants or screenshots of a branch, not as prose; pick, then build.
-3. **Build** the decisions in `newtab.css` first, touching markup in the two pane
-   modules only where the CSS can't reach. Tokens stay CSS custom properties at the
-   top of `newtab.css` so both themes share one structure.
-4. **Icon.** Replace the generated placeholder icons with a real mark at 16, 32, 48
-   and 128 px. The 128 px file is also the store icon: 96 × 96 artwork centred with
-   16 px of transparent padding, legible on both light and dark backgrounds.
+| Area | Today | After |
+|---|---|---|
+| Ground | warm graphite (dark) / beige paper (light) | white main area, very light gray sidebar (`#f6f7f9`), hairlines `#e5e7eb` |
+| Accent | amber | one blue (`#2f6fed` light, `#7aa5ff` dark) for the active space, selection, focus ring, badges |
+| Type | 13 px system UI + monospace for hosts, counts, status | system UI only (Segoe UI on Windows), 14 px rows, 16 px space names and folder titles, 17 px "Open tabs" heading; no monospace |
+| Layout | filter bar on top, fixed ~40 / 60 panes | no top bar; left sidebar fixed at 320 px (240 px under 760 px wide); bookmarks fill the rest |
+| Search | full-width bar above both panes | rounded search box at the top of the sidebar, same behavior: `/` focuses it, filters both sides |
+| Tab rows | 30 px, host right-aligned in mono | 32 px, rounded hover background, host in small muted sans (see choices), × close and ＋ save shown on hover in place of the host |
+| Active tab | light highlight | blue tint plus a 3 px blue left edge |
+| Window groups | "Window 1 · 11 tabs" in mono | "Window 1" bold, a small "this window" pill on the current window, "11 tabs" muted |
+| Duplicates | "×2" text, "Close duplicates" text link | "×2" as a small blue pill; "Close duplicates" in the sidebar header with a count pill of how many would close |
+| Space tabs | small text row | 16 px, active one blue with a 2 px underline; scrolls sideways when they don't fit, with a fade at the right edge; `+` and the "All spaces" checkbox at the right end |
+| Folders | thin colored left rule, tinted title | card with a 36 px header bar filled with the folder's own color, dark text, count, rounded 8 px corners; collapse and ⋯ menu appear on header hover |
+| Folders with no color | rule in muted gray | header bar in neutral light gray |
+| Bookmark rows | 28 px | 32 px, rounded hover background; ⋯ (edit / move) and × (delete) on hover |
+| Inbox | plain section | card with a dashed outline header and the existing hint |
+| New folder | text button in the header | dashed "＋ New folder" card at the end of the grid, plus a small floating bar at the bottom center with New folder and Import |
+| Status bar | mono, beige | same content and buttons, 12 px sans, light gray, small green / amber / red dot for synced / needs attention / error |
 
-Open design questions for Scott (decide before building; do not invent answers):
-- What, specifically, prompted the refresh: overall feel, particular screens, or
-  things that are hard to find or use?
-- Keep the dark graphite + amber direction, or explore a different palette? Should
-  the light theme get equal attention or stay a faithful inversion?
-- Pane split: keep the fixed ~40 / 60, make it draggable (stored per browser like
-  `activeSpaceId`), or let the tabs pane collapse?
-- Space tabs: stay as a horizontal row, or move to a vertical rail? How should they
-  behave when there are more than fit on one line?
-- Folder color treatment: thin rule plus tinted title as now, or stronger (header
-  band, tinted background)?
-- Density: are 28–32 px rows still right, or is a roomier option (or a
-  compact/comfortable toggle) wanted?
-- Typography: keep the system UI + monospace pairing, or change the face or sizes?
-- Any personal touches: greeting, clock, date, background image or texture? (Each
-  must work offline; no remote fonts or images, per invariant 6.)
-- Icon: any idea of the mark, or should options be proposed?
+Folder header text stays `#1f2328` on every folder color: every color in the real
+library is a light pastel, and even the darkest, `#F55666`, gives 4.8 : 1 with that
+ink, which passes WCAG AA. A folder color added later that falls below 4.5 : 1 gets
+white text instead (compute it; no per-folder setting). In dark theme the bars keep their color, so the cards read
+as the same objects at night; only the page around them goes dark.
 
-Accept when: Scott has signed off on the decisions above and §6 reflects them; the
-page matches the agreed look in Chrome, Edge and Brave in dark and light; the
-Practice space still meets the density benchmark (or the new agreed one) with no
-wrapping titles; keyboard focus is visible everywhere and `prefers-reduced-motion` is
-respected; text meets WCAG AA contrast in both themes; no fonts, images or other
-assets load from the network; the new icons appear in the toolbar, the extensions
-page and the tab strip; `node tests/run.mjs` passes, with the layout test's
-expectations updated only where the agreed design changed them.
+**What must keep working exactly as now**
+
+- Duplicate badges (normalized URL) and Close duplicates (only exact full-URL
+  matches, `#` part included, keeps the oldest).
+- The status bar and every message and button in it: Reconnect file, Link file, New
+  file, the Brave flag pointer.
+- The filter: `/`, Enter opens the first match, Down moves into the list, Escape
+  clears; "All spaces" widens it.
+- Keyboard: arrow keys across both panes, `x` closes the focused tab, focus always
+  visible.
+- Inbox, Save to TabHome (toolbar and right-click), the save popover, import,
+  drag to reorder spaces, folders and bookmarks, inline rename, delete with
+  tombstones, collapse.
+- Favicons from `_favicon/` with the letter fallback; no fonts, images or anything
+  else from the network (invariant 6).
+- The Practice space (9 folders, ~96 bookmarks) still shows every title on one line.
+  At roomier rows it will need more scrolling; that is accepted, and the Compact
+  setting (below) brings back today's density.
+
+**New: Recently closed**
+
+A collapsible "Recently closed" list at the bottom of the sidebar: the last 10
+closed tabs, newest first, each with its favicon, title and how long ago ("2m",
+"1h"). Click reopens it in place. It hides while the filter has text unless a
+closed tab matches.
+
+Build it with `chrome.sessions.getRecentlyClosed` and `chrome.sessions.restore`, and
+re-render on `chrome.sessions.onChanged`. This needs the `sessions` permission in
+`manifest.json`. The cost: together with `tabs`, Chrome's install warning becomes
+broader (it mentions browsing history on all your signed-in devices). That doesn't
+matter for unpacked copies, but it does for the Phase 7 store listing, and adding a
+permission after publishing disables the extension for existing users until they
+accept, so decide before Phase 7. The `sessions` justification for the store:
+"Shows and reopens recently closed tabs in the sidebar." Restoring this way brings
+back the tab's back/forward history, which a do-it-yourself list could not.
+
+Not in this phase: notes (Tabme has them; TabHome's data model has no note type, so
+that would be its own phase with a schema change), sharing, and a second search box.
+
+**Work in this order** (one commit each, page checked by hand after each)
+
+1. **Tokens.** Replace the color, font and spacing variables at the top of
+   `newtab.css` with the new set (light first, then the dark block). Add
+   `--row` and `--gap` so Compact can change them in one place. Drop the monospace
+   stack. Nothing else changes yet; the page should already look lighter.
+2. **Layout.** Move the search box into the sidebar header in `index.html`, switch
+   the body grid to `320px minmax(0, 1fr)` with the status bar spanning both, and
+   restyle the sidebar header (Open tabs + Close duplicates with count pill).
+3. **Tab rows.** Window group headers, row height, hover and active states, hover
+   buttons replacing the host, the ×2 pill. Markup changes only in `tabs-pane.js`.
+4. **Space bar and folder cards.** Space tab sizes and overflow scrolling; colored
+   header bars, neutral and Inbox variants, hover-only header controls; bookmark
+   row hover and buttons; the New folder card and the floating bar. Markup changes
+   only in `bookmarks-pane.js`.
+5. **Status bar and states.** Restyle the footer and its dot; check every empty and
+   error state (no file linked, permission lost, Brave without the flag, empty
+   space, empty folder, filter with no matches).
+6. **Recently closed.** Add `sessions` to the manifest and a small module
+   (`recently-closed.js`, data in, DOM out, like the other pane code) used by the
+   tabs pane; include its rows in the keyboard row set.
+7. **Compact setting.** A Roomy / Compact text button at the right end of the
+   status bar (there is no settings menu, and this doesn't justify one), stored per
+   browser in `chrome.storage.local` like `activeSpaceId`, that sets a
+   class on `<body>` (rows 28 px, 13 px type, tighter gaps). Skip this step if
+   Scott chose Roomy only.
+8. **Dark theme.** Tune the dark block so it follows the same structure (see
+   choices). Check contrast in both themes.
+9. **Icon.** Replace the placeholder icons with a real mark at 16, 32, 48 and 128 px
+   that fits the new look (light ground, blue accent). The 128 px file is also the
+   store icon: 96 × 96 artwork centred with 16 px of transparent padding, legible on
+   both light and dark backgrounds.
+10. **Tests and §6.** Update `tests/` expectations only where the agreed design
+    changed them (class names, row heights, the moved search box), add a test for
+    Recently closed, run `node tests/run.mjs`, then rewrite §6.
+
+**Choices for Scott** (the mockup has switches for the first three; build the
+recommended option unless he picks another)
+
+- Folder header style: solid color bar (recommended), soft gradient, or keep today's
+  thin line.
+- Web addresses in the tab list: show them small and muted (recommended; they tell
+  same-titled tabs apart, like the Power Automate rows), show only on hover, or
+  hide.
+- Density: Roomy by default with a Compact setting (recommended), Roomy only, or
+  Compact only.
+- Dark theme: keep it, following the computer's setting, with the new structure
+  (recommended); or light only.
+- Recently closed: add it with the `sessions` permission (recommended), or leave it
+  out and keep the permission list as it is.
+- Icon: any idea for the mark, or should options be proposed?
+
+Accept when: Scott has signed off on the choices above and §6 reflects them; the
+page matches the agreed look in Chrome, Edge and Brave in light and dark; the
+Practice space shows every title on one line in both densities; keyboard focus is
+visible everywhere and `prefers-reduced-motion` is respected; text meets WCAG AA
+contrast in both themes, including folder titles on every folder color in the real
+library; Recently closed lists and reopens tabs (if chosen); no fonts, images or
+other assets load from the network; the new icons appear in the toolbar, the
+extensions page and the tab strip; `node tests/run.mjs` passes.
 
 ### Phase 7 — Publish to the Chrome Web Store
 
