@@ -15,6 +15,9 @@
   --shadow: 0 4px 16px rgb(31 35 40 / 0.14);
   --accent: #2f6fed; /* lines, outlines and fills */
   --accent-text: #2563d9; /* the same blue, deep enough to read on every ground above */
+  --ok: #1f8a56; /* these three only in the status bar's dot */
+  --attention: #b97a00;
+  --error: #d13b3b;
 
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -46,6 +49,9 @@
     --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
     --accent: #7aa5ff;
     --accent-text: #7aa5ff;
+    --ok: #4cc38a;
+    --attention: #e5a83b;
+    --error: #f07070;
     --folder-rule-lightness: l;
   }
 }
@@ -277,8 +283,23 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   color: var(--muted);
 }
 
+/* In the place of the folders: a line on what is missing, and what to do about it. */
+.empty-state {
+  max-width: 380px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
 .empty-state .text-button {
-  margin: 4px 8px 0 -8px;
+  margin: 16px 4px 0;
+  padding: 7px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--accent-text);
+}
+
+.empty-state .text-button:hover {
+  background: var(--bg-hover);
 }
 
 .visually-hidden {
@@ -860,7 +881,7 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   scrollbar-width: thin;
 }
 
-.picker-column .empty {
+#popover .empty {
   padding: 5px 10px;
 }
 
@@ -975,9 +996,33 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:firs
   text-overflow: ellipsis;
 }
 
+/* Keeps its place when there is nothing to show, so the text doesn't jump. */
+#status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+#status[data-dot="ok"]::before {
+  background: var(--ok);
+}
+
+#status[data-dot="attention"]::before {
+  background: var(--attention);
+}
+
+#status[data-dot="error"]::before {
+  background: var(--error);
+}
+
 .status-bar .text-button {
   margin-left: 0;
   color: var(--accent-text);
+  line-height: 1.4; /* sits level with the text */
 }
 
 .status-bar .text-button:hover {

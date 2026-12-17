@@ -26,15 +26,17 @@ const mark = (id) => ({ id, url: "https://example.com/" + id, title: id, groupId
 const noFlag = await start("brave", { fileAccess: false });
 const nf = await noFlag.openTabHome();
 check(
-  "Brave without the flag: says which flag, offers nothing that can't work",
+  "Brave without the flag: says which flag, amber dot, offers nothing that can't work",
   JSON.stringify(
     await nf.ev(() => ({
       text: document.querySelector("#status").textContent,
+      dot: document.querySelector("#status").dataset.dot,
       n: document.querySelectorAll(".status-bar button:not([hidden])").length,
     })),
   ) ===
     JSON.stringify({
       text: "File access is disabled in this browser — enable brave://flags/#file-system-access-api and restart.",
+      dot: "attention",
       n: 0,
     }),
 );
@@ -54,8 +56,9 @@ try {
   console.log("-- linking");
   const b0 = await c.bar();
   check(
-    "unlinked: says so, offers Link file and New file",
+    "unlinked: says so, amber dot, offers Link file and New file",
     b0.text === "Not linked to a file — bookmarks live in this browser only." &&
+      b0.dot === "attention" &&
       b0.buttons.join() === "Link file,New file",
     b0,
   );
@@ -70,6 +73,7 @@ try {
   check(
     "a file that isn't ours is refused and untouched",
     /^Couldn't link that file/.test(w.text) &&
+      w.dot === "error" &&
       w.buttons.length === 2 &&
       readFileSync(WRONG_FILE, "utf8") === WRONG_TEXT &&
       !(await c.ev(async () => (await chrome.storage.local.get("fileLinked")).fileLinked)),
@@ -95,6 +99,7 @@ try {
         new RegExp(`^tabhome-bookmarks\\.json · synced \\d\\d:\\d\\d · ${LABEL[x.name]}$`).test(
           bar.text,
         ) &&
+        bar.dot === "ok" &&
         !bar.buttons.length,
       bar.text,
     );
@@ -222,8 +227,9 @@ try {
   await sleep(2600);
   const r1 = await c.bar();
   check(
-    "permission lost while open: Reconnect appears",
+    "permission lost while open: amber dot, Reconnect appears",
     r1.buttons.join() === "Reconnect file" &&
+      r1.dot === "attention" &&
       /^tabhome-bookmarks.json is disconnected/.test(r1.text),
     r1.text,
   );
@@ -246,6 +252,7 @@ try {
   check(
     "declining is reported, button stays",
     /didn't give permission/.test((await c.bar()).text) &&
+      (await c.bar()).dot === "error" &&
       (await c.bar()).buttons.join() === "Reconnect file",
     (await c.bar()).text,
   );
@@ -268,8 +275,9 @@ try {
   await c.reload();
   const m1 = await c.bar();
   check(
-    "file missing: reported, with a way out",
+    "file missing: reported, red dot, with a way out",
     /^Can't find tabhome-bookmarks.json/.test(m1.text) &&
+      m1.dot === "error" &&
       m1.buttons.join() === "Link file,New file",
     m1.text,
   );
@@ -298,6 +306,7 @@ try {
   check(
     "damaged file: reported, left byte for byte, raw text kept, page works",
     /^Couldn't sync tabhome-bookmarks.json: it is damaged/.test(m2.text) &&
+      m2.dot === "error" &&
       m2.buttons.length === 2 &&
       readFileSync(FILE, "utf8") === broken &&
       (await c.ev(async () => (await chrome.storage.local.get("lastError")).lastError)).endsWith(
@@ -363,7 +372,9 @@ try {
   );
   check(
     "no error left showing afterwards",
-    (await Promise.all(all.map((x) => x.p.bar()))).every((b) => /synced/.test(b.text)),
+    (await Promise.all(all.map((x) => x.p.bar()))).every(
+      (b) => /synced/.test(b.text) && b.dot === "ok",
+    ),
   );
 
   await c.screenshot("sync-linked");
