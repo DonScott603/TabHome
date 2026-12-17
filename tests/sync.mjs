@@ -149,7 +149,7 @@ try {
   await v.ev(() =>
     [...document.querySelectorAll(".bookmark-row")]
       .find((r) => r.querySelector(".bookmark-title").textContent === "from-edge")
-      .querySelectorAll(".icon-button")[2]
+      .querySelector('[aria-label="Delete"]')
       .click(),
   );
   await sleep(2200);

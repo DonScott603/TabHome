@@ -127,6 +127,32 @@ export function plural(count, noun) {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
+const DARK_INK = "#1f2328";
+const WHITE = "#ffffff";
+
+/**
+ * Text color for a background given as `#rrggbb`: dark, unless white stands out more. Any
+ * other way of writing a color gets dark.
+ */
+export function inkOn(background) {
+  if (!/^#[\da-f]{6}$/i.test(background)) return DARK_INK;
+  return contrast(background, DARK_INK) >= contrast(background, WHITE) ? DARK_INK : WHITE;
+}
+
+/** WCAG contrast ratio of two `#rrggbb` colors. */
+function contrast(a, b) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+function luminance(color) {
+  const [r, g, b] = color.match(/[\da-f]{2}/gi).map((hex) => {
+    const value = parseInt(hex, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /* DOM helpers. Views are kept in maps by id and reused between renders, so a re-render
    never swaps an element out from under a click, keyboard focus, or an open editor. */
 

@@ -519,7 +519,7 @@ for (const x of all) {
       "folder dragged to the front",
       (await folders()).join() === [fo[2], ...fo.filter((_, i) => i !== 2)].join() &&
         line3[1] === "left" &&
-        line3[2] === 11,
+        line3[2] === 17, // midway across the 36 px between two folders
       line3,
     );
 
@@ -638,6 +638,14 @@ for (const x of all) {
         const e = document.querySelector("#popover .confirm");
         return e.textContent === "Nothing new to import" && e.disabled;
       }),
+    );
+
+    await key("Escape");
+    await click(`document.querySelector("#import-bookmarks")`);
+    check(
+      "the Import button goes straight to the count",
+      (await p.ev(() => document.querySelector("#popover .confirm")?.textContent)) ===
+        "Nothing new to import",
     );
 
     await key("Escape");

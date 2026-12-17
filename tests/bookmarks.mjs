@@ -102,7 +102,7 @@ for (const name of BROWSERS) {
           document
             .querySelector(".empty-state")
             .textContent.match(/^No (spaces|bookmarks here) yet/) !== null &&
-          document.querySelector("#new-folder").hidden,
+          !document.querySelector("#new-folder").checkVisibility(),
       ),
     );
 
@@ -127,14 +127,13 @@ for (const name of BROWSERS) {
     });
     await type("Alpha");
     await enter();
-    check(
-      "space created and shown",
-      await p.ev(
-        () =>
-          spaces().join() === "Alpha" &&
-          document.querySelector(".empty-state").textContent.startsWith("No folders"),
-      ),
-    );
+    const first = await p.ev(async () => {
+      const seen = () => [spaces().join(), document.querySelector(".empty-state")?.textContent];
+      const right = ([names, text]) => names === "Alpha" && !!text?.startsWith("No folders");
+      for (let i = 0; i < 40 && !right(seen()); i++) await wait(50); // a first write can stall
+      return { ok: right(seen()), seen: seen() };
+    });
+    check("space created and shown", first.ok, first.seen);
 
     // The sample library: every space, folder, color and bookmark in the right order.
     await p.ev((data) => chrome.storage.local.set({ data }), sample);
@@ -148,7 +147,7 @@ for (const name of BROWSERS) {
           name: t.textContent,
           folders: [...document.querySelectorAll(".folder")].map((f) => ({
             name: f.querySelector(".folder-name").textContent,
-            rule: hex(getComputedStyle(f).borderLeftColor),
+            bar: hex(getComputedStyle(f.querySelector(".folder-header")).backgroundColor),
             marks: [...f.querySelectorAll(".bookmark-link")].map((a) => [
               a.querySelector(".bookmark-title").textContent,
               a.getAttribute("href"),
@@ -166,7 +165,7 @@ for (const name of BROWSERS) {
             name: s.name,
             folders: s.folders.map((f) => ({
               name: f.name,
-              rule: f.color.toLowerCase(),
+              bar: f.color.toLowerCase(),
               marks: f.marks,
             })),
           })),
@@ -176,6 +175,35 @@ for (const name of BROWSERS) {
         folders: got.flatMap((s) => s.folders).length,
         bookmarks: got.flatMap((s) => s.folders).flatMap((f) => f.marks).length,
       },
+    );
+
+    // The sample has the real library's kind of colors, all pale. The others are for a color
+    // that only a hand-edited file could hold.
+    const inks = await p.ev(async (colors) => {
+      const { inkOn } = await import(chrome.runtime.getURL("newtab/util.js"));
+      const light = (c) => {
+        const [r, g, b] = [1, 3, 5].map((i) => {
+          const v = parseInt(c.slice(i, i + 2), 16) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      };
+      const ratio = (a, b) => Math.max(light(a) / light(b), light(b) / light(a));
+      const bar = document.querySelector(".folder-header");
+      return {
+        low: colors.filter((c) => ratio(c, inkOn(c)) < 4.5),
+        dark: [inkOn("#1f3a5f"), inkOn("#000000")],
+        other: inkOn("#abc"),
+        shown: hex(getComputedStyle(bar.querySelector(".folder-name")).color),
+      };
+    }, [...new Set(sample.groups.map((g) => g.color))]);
+    check(
+      "folder titles readable on every color; white on dark ones",
+      !inks.low.length &&
+        inks.dark.join() === "#ffffff,#ffffff" &&
+        inks.other === "#1f2328" &&
+        inks.shown === "#1f2328",
+      inks,
     );
 
     const dense = await p.ev(async () => {
@@ -213,9 +241,9 @@ for (const name of BROWSERS) {
       };
     });
     check(
-      "Workshop: 96 rows of 28 px, nothing wraps, quick to draw",
+      "Workshop: 96 rows of 32 px, nothing wraps, quick to draw",
       dense.rows === 96 &&
-        dense.heights.join() === "28" &&
+        dense.heights.join() === "32" &&
         !dense.wrapped &&
         !dense.sideways &&
         Math.max(...dense.runs) < 100,
@@ -235,7 +263,8 @@ for (const name of BROWSERS) {
       await p.ev(
         () =>
           spaces().at(-1) === "Beta" &&
-          hex(getComputedStyle(folder("Reading")).borderLeftColor) === "#95cfff" &&
+          hex(getComputedStyle(folder("Reading").querySelector(".folder-header")).backgroundColor) ===
+            "#95cfff" &&
           !folder("Reading").querySelector(".folder-hint").hidden,
       ),
     );
@@ -302,14 +331,18 @@ for (const name of BROWSERS) {
     await enter();
     check("space renamed", await p.ev(() => spaces().at(-1) === "Gamma"));
 
+    const MENU = 0,
+      DELETE = 1;
     const row = (f, i, act) =>
       `folder(${JSON.stringify(f)}).querySelectorAll(".bookmark-row")[${i}].querySelectorAll(".icon-button")[${act}]`;
-    await click(row("Read later", 0, 0));
+    await click(row("Read later", 0, MENU));
+    await click(item("Edit"));
     await type("Edited title");
     await enter();
     check("bookmark edited", (await p.ev(() => marks("Read later")))[0] === "Edited title");
 
-    await click(row("Read later", 0, 0));
+    await click(row("Read later", 0, MENU));
+    await click(item("Edit"));
     await click(`document.querySelector('#popover [name=url]')`);
     await p.ev(() => document.activeElement.select());
     await type("not a url");
@@ -317,10 +350,20 @@ for (const name of BROWSERS) {
     check("bad address refused", await p.ev(() => open_()));
 
     await esc();
-    await click($("#new-folder"));
+    await click($(".new-folder-card"));
     await type("Other folder");
     await enter();
-    await click(row("Read later", 0, 1));
+    check(
+      "the New folder card makes one and stays last",
+      await p.ev(
+        () =>
+          !!folder("Other folder") &&
+          document.querySelector(".folder-grid").lastElementChild.className === "new-folder-card",
+      ),
+    );
+
+    await click(row("Read later", 0, MENU));
+    await click(item("Move"));
     check(
       "move list greys out the current folder",
       await p.ev(
@@ -345,7 +388,7 @@ for (const name of BROWSERS) {
       await p.ev(() => folder("Other folder").querySelector(".bookmark-list").hidden),
     );
 
-    await click(row("Read later", 0, 2));
+    await click(row("Read later", 0, DELETE));
     check(
       "bookmark deleted with a tombstone",
       await p.ev(

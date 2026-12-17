@@ -35,8 +35,17 @@
         <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
         <nav class="space-bar" aria-label="Spaces"></nav>
         <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
-        <button id="new-folder" class="text-button" type="button" hidden>New folder</button>
       </header>
+      <div class="floating-bar" hidden>
+        <button id="new-folder" type="button">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 8V5.5a1 1 0 0 0-1-1H8L6.5 3H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5M12 10v5M9.5 12.5h5"/></svg>
+          New folder
+        </button>
+        <button id="import-bookmarks" type="button" title="Copy this browser's own bookmarks into this space">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg>
+          Import
+        </button>
+      </div>
       <div class="pane-body"></div>
     </main>
 
