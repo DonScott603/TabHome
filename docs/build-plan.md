@@ -28,8 +28,9 @@ tabhome/
 ├── docs/
 │   └── build-plan.md
 ├── tools/
-│   └── convert-tabme.mjs   # TabMe export → TabHome JSON (exists; do not rewrite)
-├── icons/                  # 16 / 48 / 128 px, generated placeholder is fine
+│   ├── convert-tabme.mjs   # TabMe export → TabHome JSON (exists; do not rewrite)
+│   └── icon.svg, icon-16.svg   # the drawings icons/ was made from
+├── icons/                  # 16 / 32 / 48 / 128 px
 └── newtab/
     ├── index.html          # two-pane shell + status bar
     ├── newtab.css
@@ -68,6 +69,7 @@ testable by inspection and reusable by `tools/` scripts.
   "chrome_url_overrides": { "newtab": "newtab/index.html" },
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   }

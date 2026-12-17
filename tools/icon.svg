@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- TabHome: a house with a list of tabs inside. For 32 px and up. Straight edges are on
+       multiples of 3, which are whole pixels at 32, 48 and 96. -->
+  <rect width="48" height="48" rx="10.5" fill="#dfe8fd"/>
+  <path d="M24 7.4 39.6 23H35V38H13V23H8.4Z" fill="#2f6fed" stroke="#2f6fed" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M15 27h18v3H15zM15 33h12v3H15z" fill="#fff"/>
+</svg>
