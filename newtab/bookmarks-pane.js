@@ -9,8 +9,8 @@
  * - Every edit is a storage mutation built with schema.js. A delete writes tombstones
  *   for the item and all of its descendants in that same mutation.
  * - `activeSpaceId` is per-browser UI state and never reaches the file.
- * - With a filter set, shows only the bookmarks that match, in the active space or in all
- *   of them, and shows them even where the folder is collapsed.
+ * - With a filter set, shows only the bookmarks that match, from every space, and shows them
+ *   even where the folder is collapsed. Choosing a space clears the filter.
  * - Dragging is worked out by reorder.js; the resulting move is a mutation like any other.
  * - UI text says "folder"; the data model calls the same thing a "group".
  *
@@ -45,12 +45,12 @@ const FOLDER_COLORS = [
  * Starts the pane and renders it once.
  *
  * @param {HTMLElement} root the `#bookmarks-pane` element
- * @param {{ attempt: Function, notify: Function, searchAllSpaces: (on: boolean) => void }} page
+ * @param {{ attempt: Function, notify: Function, clearFilter: () => void }} page
  *   helpers from main.js
- * @returns {{ render: () => Promise<void>, setFilter: (filter: object) => Promise<void> }}
+ * @returns {{ render: () => Promise<void>, setFilter: (filter: { words: string[] }) => Promise<void> }}
  *   call `render` whenever storage changes
  */
-export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
+export function initBookmarksPane(root, { attempt, notify, clearFilter }) {
   const spaceBar = root.querySelector(".space-bar");
   const newSpaceButton = root.querySelector("#new-space");
   const floatingBar = root.querySelector(".floating-bar");
@@ -65,9 +65,6 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
   });
   const noSpaces = emptyState("No spaces yet. A space holds folders of bookmarks.", { "New space": openSpaceForm });
   const noFolders = emptyState("No folders in this space yet.", { "New folder": openFolderForm });
-  const noMatchesHere = emptyState("No bookmarks in this space match.", {
-    "Search all spaces": () => searchAllSpaces(true),
-  });
   const noMatches = emptyState("No bookmarks match.", {});
 
   const spaceViews = new Map();
@@ -77,7 +74,7 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
   let data = emptyData(); // as last rendered
   let activeSpace; // likewise; undefined when there are no spaces
   let collapsed = new Set();
-  let filter = { words: [], allSpaces: false };
+  let words = []; // what the filter asks for; empty means show the active space
 
   const render = () => attempt("Couldn't show bookmarks", async () => {
     const stored = await chrome.storage.local.get(["activeSpaceId", "collapsedGroupIds"]);
@@ -87,14 +84,13 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
     const spaces = listItems(data, "space");
     const previousSpace = activeSpace;
     activeSpace = spaces.find((space) => space.id === stored.activeSpaceId) ?? spaces[0];
-    const filtering = filter.words.length > 0;
-    const everywhere = filtering && filter.allSpaces;
-    const shownSpaces = everywhere ? spaces : activeSpace ? [activeSpace] : [];
+    const filtering = words.length > 0;
+    const shownSpaces = filtering ? spaces : activeSpace ? [activeSpace] : [];
     const folders = shownSpaces.flatMap((space) =>
       listItems(data, "group", space.id).map((folder) => ({
         folder,
-        spaceName: everywhere ? space.name : "",
-        bookmarks: listItems(data, "bookmark", folder.id).filter((b) => matches(filter.words, b, folder.name)),
+        spaceName: filtering ? space.name : "",
+        bookmarks: listItems(data, "bookmark", folder.id).filter((b) => matches(words, b, folder.name)),
       })),
     );
     const shown = filtering ? folders.filter(({ bookmarks }) => bookmarks.length) : folders;
@@ -118,7 +114,7 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
     let content = grid;
     if (!activeSpace) content = (await syncStatus()).state === "unlinked" ? noFile : noSpaces;
     else if (!folders.length) content = noFolders;
-    else if (!shown.length) content = everywhere ? noMatches : noMatchesHere;
+    else if (!shown.length) content = noMatches;
     setChildren(body, [content]);
     floatingBar.hidden = !activeSpace;
     if (activeSpace?.id !== previousSpace?.id) {
@@ -141,8 +137,10 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
     let space;
 
     name.addEventListener("click", () => {
-      searchAllSpaces(false);
-      attempt("Couldn't switch spaces", () => chrome.storage.local.set({ activeSpaceId: id }));
+      attempt("Couldn't switch spaces", async () => {
+        await chrome.storage.local.set({ activeSpaceId: id });
+        clearFilter(); // after, or the space being left would show for a moment
+      });
     });
     menu.addEventListener("click", () => {
       openPopover(menu, () => [
@@ -396,8 +394,8 @@ export function initBookmarksPane(root, { attempt, notify, searchAllSpaces }) {
   render();
   return {
     render,
-    setFilter(next) {
-      filter = next;
+    setFilter(filter) {
+      words = filter.words;
       return render();
     },
   };

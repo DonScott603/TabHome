@@ -30,7 +30,7 @@ export function initKeyboard(filterBox, { clearFilter, filterShown }) {
     const { key, target } = event;
     if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
     const inFilter = target === filterBox;
-    if (!inFilter && target.matches("input:not([type=checkbox]), textarea")) return;
+    if (!inFilter && target.matches("input, textarea")) return;
     const menu = document.querySelector(":popover-open");
 
     if (ARROWS.includes(key)) {

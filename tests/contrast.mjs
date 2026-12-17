@@ -107,17 +107,15 @@ try {
   const $ = (s) => `document.querySelector(${JSON.stringify(s)})`;
   const folder = (n) =>
     `[...document.querySelectorAll(".folder")].find((f) => f.querySelector(".folder-name").textContent === ${JSON.stringify(n)})`;
-  const search = (text, all = false) =>
+  const search = (text) =>
     p.ev(
-      async (text, all) => {
+      async (text) => {
         const f = document.querySelector("#filter");
-        document.querySelector("#all-spaces").checked = all;
         f.value = text;
         f.dispatchEvent(new Event("input"));
         await wait(250);
       },
       text,
-      all,
     );
   const menu = (opener, pick) =>
     p.ev(
@@ -215,9 +213,16 @@ try {
     await seen("empty space");
     await search("zzzz");
     await seen("no matches");
-    await search("a", true);
-    await seen("search in all spaces");
+    await search("a");
+    await seen("search");
     await search("");
+
+    await p.ev(() => document.querySelector("#open-settings").click());
+    await seen("settings");
+    await hover($("#settings .change-file"));
+    await seen("settings, button hovered");
+    await p.screenshot(`settings-${theme}`);
+    await p.ev(() => document.querySelector("#settings").hidePopover());
 
     const shapes = await p.ev(async () => {
       const style = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);

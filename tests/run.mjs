@@ -16,6 +16,7 @@ const TESTS = [
   "file-writes",
   "sync",
   "filter-drag-import",
+  "settings",
   "layout",
   "contrast",
   "save-button",

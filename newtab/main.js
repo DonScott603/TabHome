@@ -10,13 +10,11 @@
  * - Owns the filter box and tells both panes what to show. Keys are handled in
  *   keyboard.js.
  * - Renders the status bar: linked filename, last sync time, browser name, and any
- *   reconnect / link / flag message. Nothing else on the page reports sync state. Its dot
- *   goes with the text beside it: green for synced, amber for something to do, red for an
- *   error, none for anything else.
- * - Owns the Roomy / Compact setting: `compact` in `chrome.storage.local`, so per browser,
- *   and a class on `<body>`. The sizes are in newtab.css.
+ *   reconnect / link / flag message. Nothing else on the page reports sync state, except
+ *   that the settings panel repeats the text. The dot goes with the text beside it: green
+ *   for synced, amber for something to do, red for an error, none for anything else.
  * - Boot never calls `requestPermission`; that needs a user gesture, so it happens only
- *   from the Reconnect button and when a file is picked.
+ *   from a Reconnect button and when a file is picked.
  * - Holds no data logic and no pane markup.
  *
  * Spec: docs/build-plan.md §4-6.
@@ -24,6 +22,7 @@
 
 import { initBookmarksPane } from "./bookmarks-pane.js";
 import { initKeyboard } from "./keyboard.js";
+import { initSettings } from "./settings.js";
 import { linkExistingFile, linkNewFile, pull, pullSoon, reconnectFile, syncStatus } from "./sync.js";
 import { initTabsPane } from "./tabs-pane.js";
 import { browserName, setText, toWords } from "./util.js";
@@ -75,6 +74,7 @@ const renderStatus = () => attempt("Couldn't check the linked file", async () =>
   if (thisRender !== latestStatusRender) return; // a newer one has started
   syncLine = describeSync(sync);
   showStatus();
+  settings.showFile(sync.state, syncLine.text);
   reconnectButton.hidden = sync.state !== "disconnected";
   linkButton.hidden = newFileButton.hidden = !["unlinked", "failed"].includes(sync.state);
 });
@@ -107,22 +107,8 @@ reconnectButton.addEventListener("click", () => attempt("Couldn't reconnect the 
 linkButton.addEventListener("click", () => attempt("Couldn't link that file", linkExistingFile));
 newFileButton.addEventListener("click", () => attempt("Couldn't create the file", linkNewFile));
 
-/* Density */
-
-const densityButton = document.querySelector("#density");
-
-function showDensity(compact = false) {
-  document.body.classList.toggle("compact", compact);
-  setText(densityButton, compact ? "Roomy view" : "Compact view"); // what a click gives
-}
-
-densityButton.addEventListener("click", () => attempt("Couldn't change the view", () =>
-  chrome.storage.local.set({ compact: !document.body.classList.contains("compact") })));
-
 // Before the panes, so the first rows drawn already have the right size.
-await attempt("Couldn't read the view setting", async () => {
-  showDensity((await chrome.storage.local.get("compact")).compact);
-});
+const settings = await initSettings(document.querySelector("#settings"), { attempt });
 
 /* Panes */
 
@@ -130,7 +116,7 @@ const tabsPane = initTabsPane(document.querySelector("#tabs-pane"), { attempt, n
 const bookmarksPane = initBookmarksPane(document.querySelector("#bookmarks-pane"), {
   attempt,
   notify,
-  searchAllSpaces,
+  clearFilter,
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -138,37 +124,28 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const changed = (...keys) => keys.some((key) => key in changes);
   if (changed("data", "activeSpaceId", "collapsedGroupIds", "fileLinked")) bookmarksPane.render();
   if (changed("fileLinked", "lastSyncAt", "lastError")) renderStatus();
-  if (changed("compact")) showDensity(changes.compact.newValue);
+  if (changed("compact")) settings.showView(changes.compact.newValue);
   if (changes.savedPages?.newValue) syncNow();
 });
 
 /* Filter */
 
 const filterBox = document.querySelector("#filter");
-const allSpacesBox = document.querySelector("#all-spaces");
 let filterShown = Promise.resolve();
 
 function applyFilter() {
-  const filter = { words: toWords(filterBox.value), allSpaces: allSpacesBox.checked };
+  const filter = { words: toWords(filterBox.value) };
   filterShown = Promise.all([tabsPane.setFilter(filter), bookmarksPane.setFilter(filter)]);
 }
 
-function searchAllSpaces(on) {
-  if (allSpacesBox.checked === on) return;
-  allSpacesBox.checked = on;
+function clearFilter() {
+  if (!filterBox.value) return;
+  filterBox.value = "";
   applyFilter();
-  if (on) filterBox.focus();
 }
 
 filterBox.addEventListener("input", applyFilter);
-allSpacesBox.addEventListener("change", applyFilter);
-initKeyboard(filterBox, {
-  clearFilter() {
-    filterBox.value = "";
-    applyFilter();
-  },
-  filterShown: () => filterShown,
-});
+initKeyboard(filterBox, { clearFilter, filterShown: () => filterShown });
 
 /* Sync triggers */
 

@@ -18,7 +18,6 @@ const KEY = {
   ArrowRight: 39,
   x: 88,
   Tab: 9,
-  " ": 32,
 };
 const base = await startSite();
 const all = await Promise.all([start("chrome"), start("edge"), start("brave")]);
@@ -206,6 +205,7 @@ for (const x of all) {
     }));
     const lib = await p.stored(),
       inWorkshop = lib.groups.filter((g) => g.spaceId === spaceId("Workshop")),
+      inSpace = (name) => lib.groups.filter((g) => g.spaceId === spaceId(name)),
       hit = (g, q) =>
         lib.bookmarks.filter(
           (m) =>
@@ -214,9 +214,9 @@ for (const x of all) {
               .toLowerCase()
               .includes(q),
         );
-    const want = inWorkshop.map((g) => hit(g, "paint").length);
+    const want = lib.groups.map((g) => hit(g, "paint").length);
     check(
-      "typing filters tabs and the active space together",
+      "typing filters tabs and the bookmarks of every space together",
       f1.tabs.join() === "Page /plain/Paint-tab" &&
         / 1 of \d+ tabs$/.test(f1.head) &&
         f1.marks === want.reduce((a, n) => a + n) &&
@@ -245,50 +245,36 @@ for (const x of all) {
         (m.w = w)
       );
     });
-    await type(only.w);
+    await type("zzzz");
     check(
-      "nothing here: says so and offers all spaces",
-      (await p.ev(() => document.querySelector(".empty-state").textContent)) ===
-        "No bookmarks in this space match.Search all spaces",
+      "no match anywhere: says so",
+      (await p.ev(() => document.querySelector(".empty-state").textContent)) === "No bookmarks match.",
     );
 
-    await key("Tab");
-    await key(" "); // the All spaces box
+    await key("Escape");
+    await type(only.w);
     const f2 = await p.ev(() => ({
-      on: document.querySelector("#all-spaces").checked,
       t: [...document.querySelectorAll(".bookmark-title")].map((e) => e.textContent),
       s: [...document.querySelectorAll(".folder-space")].map((e) => e.textContent),
     }));
-    const tabWay = f2.on;
-    if (!f2.on) {
-      await click(`document.querySelector("#all-spaces")`);
-      Object.assign(
-        f2,
-        await p.ev(() => ({
-          t: [...document.querySelectorAll(".bookmark-title")].map((e) => e.textContent),
-          s: [...document.querySelectorAll(".folder-space")].map((e) => e.textContent),
-        })),
-      );
-    }
     check(
-      "all spaces finds it and names the space",
+      "a bookmark in another space is found, with the name of the space",
       f2.t.includes(only.title) && f2.s.includes("Astronomy"),
-      { word: only.w, tabWay, spaces: f2.s },
+      { word: only.w, spaces: f2.s },
     );
 
     await click(spaceAt("Astronomy"));
     check(
-      "choosing a space narrows to it",
+      "choosing a space clears the search and shows all of it",
       (await p.ev(
         () =>
-          !document.querySelector("#all-spaces").checked &&
+          document.querySelector("#filter").value === "" &&
           document.querySelector(".space-name[aria-current]").textContent === "Astronomy" &&
           document.querySelectorAll(".folder-space:not(:empty)").length === 0,
-      )) && (await p.ev(() => titles())).includes(only.title),
+      )) && (await folders()).length === inSpace("Astronomy").length,
     );
 
     await click(spaceAt("Workshop"));
-    await key("Escape");
     await p.ev(
       (id) => chrome.storage.local.set({ collapsedGroupIds: [id] }),
       inWorkshop.find((g) => g.name === "Finishes").id,
@@ -310,7 +296,6 @@ for (const x of all) {
     const speed = await p.ev(async () => {
       const f = document.querySelector("#filter"),
         runs = [];
-      document.querySelector("#all-spaces").checked = true;
       for (const q of ["a", "", "e", "com", ""]) {
         f.value = q;
         const t = performance.now();
@@ -329,9 +314,6 @@ for (const x of all) {
         runs.push(Math.round(performance.now() - t));
         await wait(150);
       }
-      document.querySelector("#all-spaces").checked = false;
-      f.dispatchEvent(new Event("input"));
-      await wait(150);
       return runs;
     });
     check("a keystroke over all 288 bookmarks redraws quickly", Math.max(...speed) < 100, {
@@ -582,6 +564,9 @@ for (const x of all) {
         const mkd = (o) => chrome.bookmarks.create(o);
         const tree = await chrome.bookmarks.getTree();
         const bar = tree[0].children[0].id;
+        // A new Edge profile starts with a copy of the favorites Windows has, if any.
+        for (const { id } of tree[0].children.flatMap((root) => root.children))
+          await chrome.bookmarks.removeTree(id);
         await mkd({ parentId: bar, title: tag + " one", url: `https://${tag}.example/one` });
         const f = await mkd({ parentId: bar, title: "Work" });
         await mkd({

@@ -31,13 +31,15 @@ check(
     await nf.ev(() => ({
       text: document.querySelector("#status").textContent,
       dot: document.querySelector("#status").dataset.dot,
-      n: document.querySelectorAll(".status-bar button:not([hidden], #density)").length,
+      n: document.querySelectorAll(".status-bar button:not([hidden])").length,
+      settings: document.querySelectorAll("#file-setting button:not([hidden])").length,
     })),
   ) ===
     JSON.stringify({
       text: "File access is disabled in this browser — enable brave://flags/#file-system-access-api and restart.",
       dot: "attention",
       n: 0,
+      settings: 0,
     }),
 );
 

@@ -1,7 +1,7 @@
 # Tests
 
 ```
-node tests/run.mjs                 # everything, about 12 minutes
+node tests/run.mjs                 # everything, about 13 minutes
 node tests/run.mjs data            # the data rules only, a few seconds, no browser
 node tests/run.mjs sync tabs       # any of the names below
 ```
@@ -23,6 +23,7 @@ library: 7 spaces, 31 folders, 288 bookmarks.
 | `file-writes` | The browser's own file writing, new files, and a write that fails |
 | `sync` | Three browsers sharing one file: stale pages, lost permission, a missing or damaged file, all writing at once |
 | `filter-drag-import` | Filter, keyboard, drag and drop, importing the browser's bookmarks |
+| `settings` | The settings panel, by keyboard and mouse: the view, and linking, changing and reconnecting the file |
 | `layout` | Narrow windows, the compact view, renaming with the mouse, a 3,000-bookmark import |
 | `contrast` | Text contrast in both themes, measured in every state of the page (Chrome only) |
 | `save-button` | The toolbar button and the right-click menu item, with no TabHome page open |

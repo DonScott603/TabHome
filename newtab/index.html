@@ -19,7 +19,6 @@
         </label>
         <input id="filter" type="search" placeholder="Search tabs and bookmarks" aria-label="Search tabs and bookmarks" autocomplete="off" spellcheck="false">
         <kbd aria-hidden="true">/</kbd>
-        <label class="all-spaces"><input id="all-spaces" type="checkbox"> All spaces</label>
       </search>
 
       <section id="tabs-pane" class="pane" aria-labelledby="tabs-heading">
@@ -36,6 +35,9 @@
         <h1 id="bookmarks-heading" class="visually-hidden">Bookmarks</h1>
         <nav class="space-bar" aria-label="Spaces"></nav>
         <button id="new-space" class="icon-button" type="button" aria-label="New space" title="New space">+</button>
+        <button id="open-settings" class="icon-button" type="button" popovertarget="settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M6.85 3.03 6.98 1.18 9.02 1.18 9.15 3.03 10.7 3.67 12.1 2.45 13.55 3.9 12.33 5.3 12.97 6.85 14.82 6.98 14.82 9.02 12.97 9.15 12.33 10.7 13.55 12.1 12.1 13.55 10.7 12.33 9.15 12.97 9.02 14.82 6.98 14.82 6.85 12.97 5.3 12.33 3.9 13.55 2.45 12.1 3.67 10.7 3.03 9.15 1.18 9.02 1.18 6.98 3.03 6.85 3.67 5.3 2.45 3.9 3.9 2.45 5.3 3.67Z"/><circle cx="8" cy="8" r="2.2"/></svg>
+        </button>
       </header>
       <div class="floating-bar" hidden>
         <button id="new-folder" type="button">
@@ -55,9 +57,25 @@
       <button id="reconnect-file" class="text-button" type="button" hidden>Reconnect file</button>
       <button id="link-file" class="text-button" type="button" hidden>Link file</button>
       <button id="new-file" class="text-button" type="button" hidden>New file</button>
-      <button id="density" class="text-button" type="button">Compact view</button>
     </footer>
 
     <div id="popover" popover></div>
+
+    <!-- One fieldset per setting. settings.js makes them work. -->
+    <div id="settings" role="dialog" aria-labelledby="settings-heading" popover>
+      <h2 id="settings-heading">Settings</h2>
+      <fieldset id="view-setting" class="setting">
+        <legend>View</legend>
+        <label><input type="radio" name="view" value="roomy"> Roomy</label>
+        <label><input type="radio" name="view" value="compact"> Compact</label>
+      </fieldset>
+      <fieldset id="file-setting" class="setting">
+        <legend>Linked file</legend>
+        <p class="linked-file"></p>
+        <button class="change-file text-button" type="button">Change file</button>
+        <button class="reconnect-file text-button" type="button">Reconnect file</button>
+        <p class="change-hint empty">The bookmarks here are merged into the file you pick.</p>
+      </fieldset>
+    </div>
   </body>
 </html>

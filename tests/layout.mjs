@@ -69,16 +69,16 @@ const sizes = (page) =>
       type: getComputedStyle(titles[0]).fontSize,
       lines: Math.max(...titles.map((t) => Math.round(t.clientHeight / parseFloat(getComputedStyle(t).lineHeight)))),
       sideways: pane.scrollWidth > pane.clientWidth,
-      button: document.querySelector("#density").textContent,
+      view: document.querySelector("#settings input:checked").value,
     };
   });
-const ROOMY = { rows: "32", n: 96, type: "14px", lines: 1, sideways: false, button: "Compact view" };
-const COMPACT = { rows: "28", n: 96, type: "13px", lines: 1, sideways: false, button: "Roomy view" };
+const ROOMY = { rows: "32", n: 96, type: "14px", lines: 1, sideways: false, view: "roomy" };
+const COMPACT = { rows: "28", n: 96, type: "13px", lines: 1, sideways: false, view: "compact" };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const other = await b.open(b.newtab, { record: false });
 const roomy = await sizes(p);
-await p.ev(() => document.querySelector("#density").click());
+await p.ev(() => document.querySelector("#settings [value=compact]").click());
 await sleep(300);
 const compact = await sizes(p);
 check("Compact view: 96 rows of 28 px and 13 px type, one line each", same(roomy, ROOMY) && same(compact, COMPACT), {
@@ -101,7 +101,7 @@ check("a new page opens compact, with no jump", firsts.every((h) => h === 28), f
 await p.screenshot("layout-compact");
 await b.send("Target.closeTarget", { targetId: other.targetId });
 
-await p.ev(() => document.querySelector("#density").click());
+await p.ev(() => document.querySelector("#settings [value=roomy]").click());
 await sleep(300);
 check("and back to roomy", same(await sizes(p), ROOMY));
 
@@ -124,6 +124,14 @@ for (const w of [720, 500]) {
   check(`${w} px wide: nothing scrolls sideways`, s.page && s.pane && s.filter > 150, s);
 
   await p.screenshot(`layout-${w}px`);
+
+  const panel = await p.ev(() => {
+    document.querySelector("#open-settings").click();
+    const r = document.querySelector("#settings").getBoundingClientRect();
+    document.querySelector("#settings").hidePopover();
+    return [r.left, innerWidth - r.right, r.top, innerHeight - r.bottom].map(Math.round);
+  });
+  check(`${w} px wide: the settings panel fits`, panel.every((gap) => gap >= 0), panel);
 }
 await p.send("Emulation.clearDeviceMetricsOverride");
 const big = await p.ev(async () => {

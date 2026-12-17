@@ -39,6 +39,7 @@ tabhome/
     ├── recently-closed.js  # recently closed tabs, at the end of the left pane
     ├── bookmarks-pane.js   # right pane: space tabs + folders + bookmarks UI
     ├── reorder.js          # drag and drop inside the bookmarks pane
+    ├── settings.js         # settings panel: view, linked file
     ├── keyboard.js         # filter box keys, arrows, Enter, x
     ├── browser-import.js   # one-time import of the browser's own bookmarks
     ├── saved-pages.js      # waiting list for pages saved from outside TabHome
@@ -222,9 +223,8 @@ both. CSS grid: the sidebar is 320 px wide (240 px in windows under 760 px), boo
 take the rest. Each side scrolls on its own; the page never does.
 
 **Sidebar — search.** A rounded search box on top filters both sides as you type: tabs,
-recently closed tabs, and the bookmarks of the active space, or of every space with "All
-spaces" on. That checkbox is shown at the right end of the space bar but belongs to the
-search box in the markup, so it is one Tab away from it.
+recently closed tabs, and the bookmarks of every space. Folders with a match then carry the
+name of their space. Choosing a space clears the search and shows that space.
 
 **Sidebar — open tabs.** Under "Open tabs", tabs are grouped by window: "Window 1" in
 bold, a "this window" label on the one the page is in, and the number of tabs ("3 of 14
@@ -252,8 +252,9 @@ are none. Nothing about closed tabs is stored, apart from whether the list is co
 **Bookmarks.**
 - **Space bar.** The spaces across the top, the active one in blue with a 2 px underline.
   Names that don't fit scroll sideways, also with a plain mouse wheel, and fade out on the
-  right. `+` and "All spaces" stay at the right end. The active space persists per browser
-  in `activeSpaceId`. Its ⋯ menu has rename, import and delete; spaces reorder by dragging.
+  right. `+` and the settings gear stay at the right end. The active space persists per
+  browser in `activeSpaceId`. Its ⋯ menu has rename, import and delete; spaces reorder by
+  dragging.
 - **Folders** are cards in a responsive grid (`repeat(auto-fill, minmax(280px, 1fr))`).
   Each has a header bar filled with the folder's own color, the same in both themes, with
   title and count. The title is dark (`#1f2328`), or white where that stands out more;
@@ -268,10 +269,10 @@ are none. Nothing about closed tabs is stored, apart from whether the list is co
   bar at the bottom center, next to **Import**. The bar hides during a drag, and rows
   scrolled into view stay clear of it.
 - **Empty states** are centered, with a button for the next step: no file linked → link it
-  or start a space; no spaces; no folders in this space; no matches → search all spaces. An
-  empty folder says "Save a tab here with its + button."
+  or start a space; no spaces; no folders in this space. A search that finds nothing says
+  so. An empty folder says "Save a tab here with its + button."
 
-**Status bar.** One quiet line, the only place sync is visible: linked filename, last sync
+**Status bar.** One quiet line, where sync is visible at all times: linked filename, last sync
 time and browser, e.g. `tabhome-bookmarks.json · synced 18:42 · Brave`, or the reconnect /
 link / flag messages from §4–5 with their buttons. A dot goes with the text: green for
 synced, amber for something to do (not linked, disconnected, file access off), red for an
@@ -279,14 +280,28 @@ error. A message that covers the sync text for a few seconds brings its own dot:
 something failed, otherwise none. The whole text is also the tooltip. The browser is
 detected with `navigator.brave`, then `Edg/` in the user agent, else Chrome.
 
-**Density.** A button at the right end of the status bar switches between Roomy (the
-default) and Compact. It is kept per browser (`compact` in `chrome.storage.local`), sets a
-class on `<body>`, and is read before the panes are drawn so the page doesn't jump.
+**Settings.** A gear at the right end of the space bar opens a small panel under it. Changes
+apply at once; there is no Save button. A second click, a click elsewhere or Escape closes
+it. Everything in it is per browser and kept in `chrome.storage.local`, never in the
+bookmarks file.
+- **View:** Roomy (the default) or Compact. Kept as `compact`, sets a class on `<body>`, and
+  is read before the panes are drawn so the page doesn't jump.
+- **Linked file:** the status bar's text about the file, with **Change file** (Link file when
+  there is none) and **Reconnect file**, which asks for permission again if needed and syncs.
+  Both are there at any time, not only when something is wrong. Changing the file merges this
+  browser's bookmarks into the one picked, by the rules of §4, and leaves the old file as it
+  is. The browser gives a page the file's name but not its folder, so only the name shows.
+  With file access off, the text says which flag to turn on and there are no buttons.
+
+A new setting is one more `<fieldset class="setting">` in `index.html` and its code in
+`settings.js`.
 
 **Keyboard.** `/` goes to the search box. Enter opens the first match: an open tab, or else
 a bookmark, or else a recently closed tab; Down moves to it; Escape clears the search.
 Arrow keys move between rows the way they look on screen, across both sides and into the
-recently closed list. `x` closes the focused tab and stays among the open ones.
+recently closed list. `x` closes the focused tab and stays among the open ones. Opening the
+settings puts the focus on the chosen view; Tab moves through the rest, and Escape goes back
+to the gear.
 
 ### Design direction
 
@@ -556,6 +571,9 @@ that would be its own phase with a schema change), sharing, and a second search 
 - Recently closed: added, with the `sessions` permission.
 - Blue for text: `#2563d9`, because `#2f6fed` is too faint for small text on gray.
 - Icon: a house with a list of tabs inside, picked from three drawn options.
+- After step 10: the "All spaces" checkbox is gone and search always covers every space. A
+  settings panel takes its place and holds the Roomy / Compact choice (moved out of the
+  status bar) and the linked file.
 
 Accept when: Scott has signed off on the choices above and §6 reflects them; the
 page matches the agreed look in Chrome, Edge and Brave in light and dark; the

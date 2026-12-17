@@ -24,7 +24,6 @@
   --gutter: 28px;
   --sidebar-width: 320px;
   --header-height: 52px;
-  --all-spaces-width: 88px;
 
   /* Density. A compact page changes these and nothing else. */
   --font-size: 14px;
@@ -170,28 +169,6 @@ body {
   cursor: pointer;
 }
 
-/* Belongs to the search, so it stays one Tab away from the box, but is shown at the right
-   end of the space bar, where it applies. The bookmarks header keeps that end free. */
-.all-spaces {
-  position: absolute;
-  top: 0;
-  right: var(--gutter);
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: 6px;
-  width: var(--all-spaces-width);
-  height: var(--header-height);
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.all-spaces input {
-  margin: 0;
-  accent-color: var(--accent);
-}
-
 /* The match that Enter opens from the filter box. */
 body:has(#filter:focus:not(:placeholder-shown)) .window:first-child .tab-row:first-child,
 body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row)) .folder:first-child .bookmark-row:first-child,
@@ -222,7 +199,19 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
 }
 
 #bookmarks-pane .pane-header {
-  padding-right: calc(var(--gutter) + var(--all-spaces-width) + 8px);
+  gap: 4px;
+}
+
+#open-settings {
+  display: grid;
+  place-items: center;
+}
+
+#open-settings svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.2;
 }
 
 /* Room at the end for the floating bar, also when a row is scrolled into view. The
@@ -302,7 +291,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   text-align: center;
 }
 
-.empty-state .text-button {
+.empty-state .text-button,
+.setting .text-button {
   margin: 16px 4px 0;
   padding: 7px 14px;
   border: 1px solid var(--hairline);
@@ -310,7 +300,8 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   color: var(--accent-text);
 }
 
-.empty-state .text-button:hover {
+.empty-state .text-button:hover,
+.setting .text-button:hover {
   background: var(--bg-hover);
 }
 
@@ -883,14 +874,23 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   right: calc(-1 * var(--drop-gap, 0px));
 }
 
-/* Popover */
+/* Popovers: the shared menu, and the settings */
 
 #popover {
   position-area: bottom span-right;
   position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
   max-width: 440px;
-  margin: 2px 0;
   padding: 6px;
+}
+
+#settings {
+  position-area: bottom span-left;
+  width: 300px;
+  padding: 14px 16px 16px;
+}
+
+[popover] {
+  margin: 2px 0;
   border: 1px solid var(--hairline);
   border-radius: 8px;
   background: var(--bg-raised);
@@ -1033,6 +1033,62 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
   outline-offset: 1px;
 }
 
+/* Settings */
+
+#settings h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+.setting input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.setting input:focus-visible {
+  outline-offset: 2px;
+}
+
+.setting p {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.setting .text-button {
+  margin: 0;
+  padding: 5px 12px;
+}
+
+#settings .empty {
+  font-size: 12px;
+}
+
 /* Status bar */
 
 .status-bar {
@@ -1087,11 +1143,6 @@ body:has(#filter:focus:not(:placeholder-shown)):not(:has(.tab-row, .bookmark-row
 
 .status-bar .text-button:hover {
   text-decoration: underline;
-}
-
-#density {
-  margin: 0 -8px 0 auto;
-  color: var(--muted);
 }
 
 /* Narrow windows */

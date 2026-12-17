@@ -98,7 +98,7 @@ function standIns() {
   window.bar = () => ({
     text: document.querySelector("#status").textContent,
     dot: document.querySelector("#status").dataset.dot,
-    buttons: [...document.querySelectorAll(".status-bar button:not(#density)")]
+    buttons: [...document.querySelectorAll(".status-bar button")]
       .filter((button) => button.checkVisibility())
       .map((button) => button.textContent),
   });
